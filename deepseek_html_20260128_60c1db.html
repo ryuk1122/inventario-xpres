@@ -1,0 +1,3344 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Inventario de Activos</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Animate.css para animaciones -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
+    <!-- QR Code library -->
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+    <!-- jsQR para escaneo -->
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    <style>
+        /* Variables CSS */
+        :root {
+            --primary: #4f46e5;
+            --secondary: #7c3aed;
+            --accent: #f59e0b;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --info: #3b82f6;
+            --dark: #1f2937;
+            --light: #f9fafb;
+        }
+        
+        /* Estilos generales */
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        /* Card con efecto glassmorphism */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+        
+        /* Navbar fijo */
+        .navbar {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 2px 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        /* Botones principales */
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            border: none;
+            cursor: pointer;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(79, 70, 229, 0.4);
+        }
+        
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.15);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.25);
+            transform: translateY(-2px);
+        }
+        
+        /* Tarjetas de activos */
+        .asset-card {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .asset-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+        }
+        
+        /* Badges de estado */
+        .badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            display: inline-block;
+        }
+        
+        .badge-success { background: rgba(16, 185, 129, 0.15); color: #10b981; }
+        .badge-warning { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
+        .badge-danger { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+        .badge-info { background: rgba(59, 130, 246, 0.15); color: #3b82f6; }
+        .badge-purple { background: rgba(124, 58, 237, 0.15); color: #7c3aed; }
+        
+        /* Animaciones personalizadas */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .animate-fade-in-up {
+            animation: fadeInUp 0.5s ease-out;
+        }
+        
+        /* Scroll personalizado */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.5);
+        }
+        
+        /* Formularios */
+        .form-input {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 12px 16px;
+            border-radius: 12px;
+            width: 100%;
+            transition: all 0.3s ease;
+        }
+        
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2);
+            background: rgba(255, 255, 255, 0.15);
+        }
+        
+        .form-label {
+            color: white;
+            font-weight: 600;
+            margin-bottom: 8px;
+            display: block;
+        }
+        
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+        }
+        
+        /* Efecto de carga */
+        .loading-spinner {
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top: 3px solid white;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Estado de conexión */
+        .connection-status {
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        
+        .connected {
+            background: rgba(16, 185, 129, 0.2);
+            color: #10b981;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+        
+        .disconnected {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+        
+        /* Auto-completado personalizado */
+        datalist {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .suggestion-item {
+            padding: 8px 12px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        .suggestion-item:hover {
+            background-color: #f3f4f6;
+        }
+        
+        /* Cámara y QR */
+        #camera-preview {
+            width: 100%;
+            height: 300px;
+            background-color: #000;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        
+        .qr-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            background: white;
+            border-radius: 12px;
+        }
+        
+        .qr-code {
+            width: 200px;
+            height: 200px;
+            margin-bottom: 15px;
+        }
+        
+        .photo-preview {
+            width: 100%;
+            max-width: 300px;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 12px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .scan-area {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .scan-line {
+            position: absolute;
+            width: 100%;
+            height: 2px;
+            background: rgba(79, 70, 229, 0.8);
+            animation: scan 2s linear infinite;
+        }
+        
+        @keyframes scan {
+            0% { top: 0; }
+            50% { top: calc(100% - 2px); }
+            100% { top: 0; }
+        }
+        
+        /* Sección de escaneo */
+        .scanner-section {
+            position: relative;
+            width: 100%;
+            height: 400px;
+            overflow: hidden;
+            border-radius: 16px;
+            background: #000;
+        }
+        
+        .scanner-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .scanner-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.4);
+        }
+        
+        .scanner-frame {
+            width: 250px;
+            height: 250px;
+            border: 3px solid var(--primary);
+            border-radius: 12px;
+            position: relative;
+        }
+        
+        .scanner-corner {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border-color: var(--primary);
+        }
+        
+        .scanner-corner.tl {
+            top: -3px;
+            left: -3px;
+            border-top: 3px solid;
+            border-left: 3px solid;
+        }
+        
+        .scanner-corner.tr {
+            top: -3px;
+            right: -3px;
+            border-top: 3px solid;
+            border-right: 3px solid;
+        }
+        
+        .scanner-corner.bl {
+            bottom: -3px;
+            left: -3px;
+            border-bottom: 3px solid;
+            border-left: 3px solid;
+        }
+        
+        .scanner-corner.br {
+            bottom: -3px;
+            right: -3px;
+            border-bottom: 3px solid;
+            border-right: 3px solid;
+        }
+        
+        /* Galería de fotos */
+        .photo-gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .photo-thumbnail {
+            width: 100%;
+            height: 100px;
+            object-fit: cover;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+        
+        .photo-thumbnail:hover {
+            transform: scale(1.05);
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .navbar .flex.items-center.space-x-1 {
+                display: none;
+            }
+            
+            .scanner-frame {
+                width: 200px;
+                height: 200px;
+            }
+            
+            .glass-card {
+                padding: 1rem;
+            }
+            
+            .btn-primary, .btn-secondary {
+                padding: 10px 16px;
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+    <!-- Navegación Principal -->
+    <nav class="navbar fixed top-0 left-0 right-0 z-50">
+        <div class="container mx-auto px-4 py-3">
+            <div class="flex justify-between items-center">
+                <!-- Logo -->
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
+                        <i class="fas fa-boxes text-white text-xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold text-gray-800">Inventario Activos</h1>
+                        <p class="text-sm text-gray-600">Sistema de Gestión</p>
+                    </div>
+                </div>
+                
+                <!-- Menú de Navegación -->
+                <div class="flex items-center space-x-1">
+                    <button onclick="navigateTo('dashboard')" 
+                            class="px-4 py-2 rounded-lg hover:bg-gray-100 transition font-medium text-gray-700 flex items-center">
+                        <i class="fas fa-home mr-2"></i> Inicio
+                    </button>
+                    <button onclick="navigateTo('inventory')" 
+                            class="px-4 py-2 rounded-lg hover:bg-gray-100 transition font-medium text-gray-700 flex items-center">
+                        <i class="fas fa-boxes mr-2"></i> Inventario
+                    </button>
+                    <button onclick="navigateTo('add-asset')" 
+                            class="px-4 py-2 rounded-lg hover:bg-gray-100 transition font-medium text-gray-700 flex items-center">
+                        <i class="fas fa-plus-circle mr-2"></i> Agregar
+                    </button>
+                    <button onclick="navigateTo('scan')" 
+                            class="px-4 py-2 rounded-lg hover:bg-gray-100 transition font-medium text-gray-700 flex items-center">
+                        <i class="fas fa-qrcode mr-2"></i> Escanear QR
+                    </button>
+                    <button onclick="navigateTo('reports')" 
+                            class="px-4 py-2 rounded-lg hover:bg-gray-100 transition font-medium text-gray-700 flex items-center">
+                        <i class="fas fa-chart-bar mr-2"></i> Reportes
+                    </button>
+                    <button onclick="navigateTo('settings')" 
+                            class="px-4 py-2 rounded-lg hover:bg-gray-100 transition font-medium text-gray-700 flex items-center">
+                        <i class="fas fa-cog mr-2"></i> Configuración
+                    </button>
+                    
+                    <!-- Estado de Conexión Google Sheets -->
+                    <div id="connection-status" class="connection-status disconnected ml-4">
+                        <i class="fas fa-plug mr-2"></i>
+                        <span>Desconectado</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Contenido Principal -->
+    <main class="pt-20">
+        <!-- Sección: Agregar/Editar Activo -->
+        <section id="add-asset-page" class="page-section hidden">
+            <div class="container mx-auto px-4 py-8">
+                <!-- Encabezado del Formulario -->
+                <div class="text-center mb-8">
+                    <h1 class="text-3xl font-bold text-white mb-2">
+                        <span id="form-title">Agregar Nuevo Activo</span>
+                    </h1>
+                    <p class="text-white/80">Completa todos los campos para registrar un activo</p>
+                </div>
+                
+                <!-- Formulario -->
+                <div class="max-w-6xl mx-auto">
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                        <!-- Columna 1: Formulario -->
+                        <div class="lg:col-span-2">
+                            <div class="glass-card p-6">
+                                <form id="asset-form" class="space-y-6">
+                                    <!-- Sección: Información Básica -->
+                                    <div>
+                                        <h3 class="text-xl font-bold text-white mb-4 border-b border-white/10 pb-2">
+                                            <i class="fas fa-info-circle mr-2"></i> Información Básica
+                                        </h3>
+                                        
+                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                            <!-- Categoría PRIMERO -->
+                                            <div class="md:col-span-2">
+                                                <label class="form-label">Categoría del Artículo *</label>
+                                                <select id="asset-category" class="form-input" required onchange="updateItemSuggestions()">
+                                                    <option value="">Selecciona una categoría</option>
+                                                    <option value="computador">💻 Computador</option>
+                                                    <option value="mueble">🪑 Mueble</option>
+                                                    <option value="electronico">📱 Equipo Electrónico</option>
+                                                    <option value="herramienta">🔧 Herramienta</option>
+                                                    <option value="vehiculo">🚗 Vehículo</option>
+                                                    <option value="otro">📦 Otro</option>
+                                                </select>
+                                                <p class="text-white/60 text-sm mt-1">Selecciona la clasificación general del activo</p>
+                                            </div>
+                                            
+                                            <!-- Nombre del Artículo SEGUNDO - CON SUGERENCIAS -->
+                                            <div class="md:col-span-2">
+                                                <label class="form-label">Nombre del Artículo *</label>
+                                                <input type="text" 
+                                                       id="asset-name" 
+                                                       class="form-input" 
+                                                       placeholder="Ej: Laptop Dell XPS 15" 
+                                                       required
+                                                       list="item-suggestions"
+                                                       oninput="handleItemInput()">
+                                                <datalist id="item-suggestions">
+                                                    <!-- Las sugerencias se cargarán dinámicamente según la categoría -->
+                                                </datalist>
+                                                <p class="text-white/60 text-sm mt-1">Ingresa el nombre específico del activo - aparecerán sugerencias según la categoría</p>
+                                            </div>
+                                            
+                                            <div>
+                                                <label class="form-label">Código del Activo *</label>
+                                                <input type="text" 
+                                                       id="asset-code" 
+                                                       class="form-input" 
+                                                       placeholder="Ej: ACT-001, COMP-2024-01" 
+                                                       required>
+                                            </div>
+                                            <div>
+                                                <label class="form-label">Cantidad *</label>
+                                                <input type="number" 
+                                                       id="asset-quantity" 
+                                                       class="form-input" 
+                                                       value="1" 
+                                                       min="1" 
+                                                       required>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Sección: Detalles Específicos -->
+                                    <div>
+                                        <h3 class="text-xl font-bold text-white mb-4 border-b border-white/10 pb-2">
+                                            <i class="fas fa-cogs mr-2"></i> Detalles Específicos
+                                        </h3>
+                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                            <div>
+                                                <label class="form-label">Marca</label>
+                                                <input type="text" 
+                                                       id="asset-brand" 
+                                                       class="form-input" 
+                                                       placeholder="Ej: Dell, HP, Apple">
+                                            </div>
+                                            <div>
+                                                <label class="form-label">Modelo</label>
+                                                <input type="text" 
+                                                       id="asset-model" 
+                                                       class="form-input" 
+                                                       placeholder="Ej: XPS 15, MacBook Pro">
+                                            </div>
+                                            <div>
+                                                <label class="form-label">Número de Serie</label>
+                                                <input type="text" 
+                                                       id="asset-serial" 
+                                                       class="form-input" 
+                                                       placeholder="Ej: CN-123456-789">
+                                            </div>
+                                            <div>
+                                                <label class="form-label">Estado *</label>
+                                                <select id="asset-status" class="form-input" required>
+                                                    <option value="nuevo">🟢 Nuevo</option>
+                                                    <option value="bueno">🔵 Bueno</option>
+                                                    <option value="regular">🟡 Regular</option>
+                                                    <option value="mantenimiento">🟠 Necesita Mantenimiento</option>
+                                                    <option value="obsoleto">🔴 Obsoleto</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Sección: Ubicación y Responsable -->
+                                    <div>
+                                        <h3 class="text-xl font-bold text-white mb-4 border-b border-white/10 pb-2">
+                                            <i class="fas fa-map-marker-alt mr-2"></i> Ubicación y Responsable
+                                        </h3>
+                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                            <div>
+                                                <label class="form-label">Ubicación *</label>
+                                                <input type="text" 
+                                                       id="asset-location" 
+                                                       class="form-input" 
+                                                       placeholder="Ej: Oficina 201, Almacén Principal" 
+                                                       required>
+                                            </div>
+                                            <div>
+                                                <label class="form-label">Departamento</label>
+                                                <select id="asset-department" class="form-input">
+                                                    <option value="">Selecciona departamento</option>
+                                                    <option value="administracion">Administración</option>
+                                                    <option value="contabilidad">Contabilidad</option>
+                                                    <option value="ventas">Ventas</option>
+                                                    <option value="marketing">Marketing</option>
+                                                    <option value="it">Tecnología (IT)</option>
+                                                    <option value="produccion">Producción</option>
+                                                    <option value="almacen">Almacén</option>
+                                                </select>
+                                            </div>
+                                            <div class="md:col-span-2">
+                                                <label class="form-label">Responsable</label>
+                                                <input type="text" 
+                                                       id="asset-responsible" 
+                                                       class="form-input" 
+                                                       placeholder="Ej: Juan Pérez, María González">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Sección: Información Financiera -->
+                                    <div>
+                                        <h3 class="text-xl font-bold text-white mb-4 border-b border-white/10 pb-2">
+                                            <i class="fas fa-dollar-sign mr-2"></i> Información Financiera
+                                        </h3>
+                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                            <div>
+                                                <label class="form-label">Fecha de Adquisición</label>
+                                                <input type="date" 
+                                                       id="asset-acquisition-date" 
+                                                       class="form-input">
+                                            </div>
+                                            <div>
+                                                <label class="form-label">Valor de Adquisición ($)</label>
+                                                <input type="number" 
+                                                       id="asset-value" 
+                                                       class="form-input" 
+                                                       placeholder="0.00" 
+                                                       step="0.01">
+                                            </div>
+                                            <div>
+                                                <label class="form-label">Método de Depreciación</label>
+                                                <select id="asset-depreciation" class="form-input">
+                                                    <option value="">Selecciona método</option>
+                                                    <option value="lineal">Línea Recta</option>
+                                                    <option value="acelerada">Acelerada</option>
+                                                    <option value="ninguna">Sin Depreciación</option>
+                                                </select>
+                                            </div>
+                                            <div>
+                                                <label class="form-label">Vida Útil (años)</label>
+                                                <input type="number" 
+                                                       id="asset-useful-life" 
+                                                       class="form-input" 
+                                                       placeholder="5" 
+                                                       min="1">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Sección: Observaciones -->
+                                    <div>
+                                        <h3 class="text-xl font-bold text-white mb-4 border-b border-white/10 pb-2">
+                                            <i class="fas fa-sticky-note mr-2"></i> Observaciones
+                                        </h3>
+                                        <div>
+                                            <label class="form-label">Observaciones</label>
+                                            <textarea id="asset-notes" 
+                                                      class="form-input h-32" 
+                                                      placeholder="Notas adicionales sobre el activo..."></textarea>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Botones del Formulario -->
+                                    <div class="flex flex-col md:flex-row justify-between space-y-4 md:space-y-0 md:space-x-4 pt-6">
+                                        <div>
+                                            <button type="button" 
+                                                    onclick="navigateTo('inventory')" 
+                                                    class="btn-secondary w-full md:w-auto">
+                                                <i class="fas fa-times mr-2"></i> Cancelar
+                                            </button>
+                                        </div>
+                                        <div class="flex space-x-4">
+                                            <button type="button" 
+                                                    onclick="resetForm()" 
+                                                    class="btn-secondary">
+                                                <i class="fas fa-redo mr-2"></i> Limpiar
+                                            </button>
+                                            <button type="submit" 
+                                                    id="submit-button" 
+                                                    class="btn-primary">
+                                                <i class="fas fa-save mr-2"></i> Guardar Activo
+                                            </button>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                        
+                        <!-- Columna 2: Cámara y QR -->
+                        <div>
+                            <!-- QR Code Generator -->
+                            <div class="glass-card p-6 mb-6">
+                                <h3 class="text-xl font-bold text-white mb-4 border-b border-white/10 pb-2">
+                                    <i class="fas fa-qrcode mr-2"></i> Código QR
+                                </h3>
+                                <div id="qr-generator-container" class="text-center">
+                                    <div id="qr-code-preview" class="flex justify-center mb-4">
+                                        <canvas id="qr-canvas" width="200" height="200" class="border-4 border-white rounded-lg"></canvas>
+                                    </div>
+                                    <button onclick="generateQRCode()" class="btn-secondary w-full mb-3">
+                                        <i class="fas fa-sync-alt mr-2"></i> Generar QR
+                                    </button>
+                                    <button onclick="downloadQRCode()" class="btn-secondary w-full">
+                                        <i class="fas fa-download mr-2"></i> Descargar QR
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <!-- Foto del Activo -->
+                            <div class="glass-card p-6">
+                                <h3 class="text-xl font-bold text-white mb-4 border-b border-white/10 pb-2">
+                                    <i class="fas fa-camera mr-2"></i> Foto del Activo
+                                </h3>
+                                <div class="space-y-4">
+                                    <!-- Vista previa de la cámara -->
+                                    <div id="camera-preview" class="relative">
+                                        <video id="camera-video" autoplay class="w-full h-full object-cover"></video>
+                                        <canvas id="photo-canvas" class="hidden"></canvas>
+                                        <div id="camera-overlay" class="absolute inset-0 flex flex-col items-center justify-center bg-black bg-opacity-50">
+                                            <i class="fas fa-camera text-white text-4xl mb-2"></i>
+                                            <p class="text-white text-center">Cámara lista</p>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Botones de cámara -->
+                                    <div class="grid grid-cols-2 gap-3">
+                                        <button onclick="startCamera()" class="btn-secondary">
+                                            <i class="fas fa-play mr-2"></i> Encender Cámara
+                                        </button>
+                                        <button onclick="stopCamera()" class="btn-secondary">
+                                            <i class="fas fa-stop mr-2"></i> Apagar Cámara
+                                        </button>
+                                        <button onclick="takePhoto()" class="btn-primary col-span-2">
+                                            <i class="fas fa-camera-retro mr-2"></i> Tomar Foto
+                                        </button>
+                                    </div>
+                                    
+                                    <!-- Vista previa de foto -->
+                                    <div id="photo-preview-container" class="hidden">
+                                        <h4 class="text-white font-semibold mb-2">Foto capturada:</h4>
+                                        <img id="photo-preview" class="photo-preview mb-3">
+                                        <div class="flex space-x-2">
+                                            <button onclick="savePhoto()" class="btn-secondary flex-1">
+                                                <i class="fas fa-save mr-2"></i> Guardar Foto
+                                            </button>
+                                            <button onclick="retakePhoto()" class="btn-secondary flex-1">
+                                                <i class="fas fa-redo mr-2"></i> Volver a tomar
+                                            </button>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Galería de fotos -->
+                                    <div id="photo-gallery-container" class="hidden">
+                                        <h4 class="text-white font-semibold mb-2">Fotos guardadas:</h4>
+                                        <div id="photo-gallery" class="photo-gallery"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sección: Escaneo de QR -->
+        <section id="scan-page" class="page-section hidden">
+            <div class="container mx-auto px-4 py-8">
+                <div class="text-center mb-8">
+                    <h1 class="text-3xl font-bold text-white mb-2">Escanear Código QR</h1>
+                    <p class="text-white/80">Escanea códigos QR para validar y consultar activos</p>
+                </div>
+                
+                <div class="max-w-4xl mx-auto">
+                    <div class="glass-card p-6">
+                        <div class="scanner-section mb-6">
+                            <video id="scanner-video" class="scanner-video"></video>
+                            <div class="scanner-overlay">
+                                <div class="scanner-frame">
+                                    <div class="scanner-corner tl"></div>
+                                    <div class="scanner-corner tr"></div>
+                                    <div class="scanner-corner bl"></div>
+                                    <div class="scanner-corner br"></div>
+                                    <div class="scan-line"></div>
+                                </div>
+                                <p class="text-white mt-4">Enfoca el código QR dentro del marco</p>
+                            </div>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                            <button onclick="startScanner()" class="btn-primary">
+                                <i class="fas fa-play mr-2"></i> Iniciar Escáner
+                            </button>
+                            <button onclick="stopScanner()" class="btn-secondary">
+                                <i class="fas fa-stop mr-2"></i> Detener Escáner
+                            </button>
+                            <button onclick="uploadQRImage()" class="btn-secondary">
+                                <i class="fas fa-upload mr-2"></i> Subir Imagen QR
+                            </button>
+                        </div>
+                        
+                        <!-- Resultado del escaneo -->
+                        <div id="scan-result" class="hidden">
+                            <div class="bg-white/10 p-6 rounded-xl">
+                                <div class="flex justify-between items-center mb-4">
+                                    <h3 class="text-xl font-bold text-white">Resultado del Escaneo</h3>
+                                    <button onclick="clearScanResult()" class="text-white/60 hover:text-white">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
+                                <div id="scan-result-content"></div>
+                            </div>
+                        </div>
+                        
+                        <!-- Instrucciones -->
+                        <div class="mt-6 p-4 bg-white/5 rounded-lg">
+                            <h4 class="text-white font-bold mb-2">Instrucciones:</h4>
+                            <ul class="text-white/70 text-sm list-disc list-inside space-y-1">
+                                <li>Asegúrate de tener buena iluminación</li>
+                                <li>Coloca el código QR dentro del marco rojo</li>
+                                <li>El escáner detectará automáticamente el QR</li>
+                                <li>También puedes subir una imagen del QR</li>
+                                <li>Los datos se cargarán automáticamente</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sección: Dashboard (Página de Inicio) -->
+        <section id="dashboard-page" class="page-section active">
+            <div class="container mx-auto px-4 py-8">
+                <!-- Encabezado del Dashboard -->
+                <div class="text-center mb-12">
+                    <h1 class="text-4xl md:text-5xl font-bold text-white mb-4 animate__animated animate__fadeInDown">
+                        Sistema de Inventario de Activos
+                    </h1>
+                    <p class="text-xl text-white/90 mb-8 animate__animated animate__fadeInUp">
+                        Con QR, Cámara y Almacenamiento Local
+                    </p>
+                    
+                    <!-- Cards de Acción Rápida -->
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 max-w-6xl mx-auto mb-12">
+                        <div class="glass-card p-6 text-center cursor-pointer transform transition hover:scale-105"
+                             onclick="navigateTo('add-asset')">
+                            <div class="w-16 h-16 rounded-full bg-gradient-to-br from-green-400 to-emerald-500 mx-auto mb-4 flex items-center justify-center">
+                                <i class="fas fa-plus text-white text-2xl"></i>
+                            </div>
+                            <h3 class="text-xl font-bold text-white mb-2">Agregar Activo</h3>
+                            <p class="text-white/80">Registra nuevos activos</p>
+                        </div>
+                        
+                        <div class="glass-card p-6 text-center cursor-pointer transform transition hover:scale-105"
+                             onclick="navigateTo('inventory')">
+                            <div class="w-16 h-16 rounded-full bg-gradient-to-br from-blue-400 to-indigo-500 mx-auto mb-4 flex items-center justify-center">
+                                <i class="fas fa-boxes text-white text-2xl"></i>
+                            </div>
+                            <h3 class="text-xl font-bold text-white mb-2">Ver Inventario</h3>
+                            <p class="text-white/80">Explora todos los activos</p>
+                        </div>
+                        
+                        <div class="glass-card p-6 text-center cursor-pointer transform transition hover:scale-105"
+                             onclick="navigateTo('scan')">
+                            <div class="w-16 h-16 rounded-full bg-gradient-to-br from-purple-400 to-pink-500 mx-auto mb-4 flex items-center justify-center">
+                                <i class="fas fa-qrcode text-white text-2xl"></i>
+                            </div>
+                            <h3 class="text-xl font-bold text-white mb-2">Escanear QR</h3>
+                            <p class="text-white/80">Valida activos con QR</p>
+                        </div>
+                        
+                        <div class="glass-card p-6 text-center cursor-pointer transform transition hover:scale-105"
+                             onclick="navigateTo('settings')">
+                            <div class="w-16 h-16 rounded-full bg-gradient-to-br from-orange-400 to-red-500 mx-auto mb-4 flex items-center justify-center">
+                                <i class="fas fa-cogs text-white text-2xl"></i>
+                            </div>
+                            <h3 class="text-xl font-bold text-white mb-2">Configurar</h3>
+                            <p class="text-white/80">Configura tu sistema</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Estadísticas Rápidas -->
+                <div class="max-w-6xl mx-auto">
+                    <div class="glass-card p-6 mb-8">
+                        <div class="flex justify-between items-center mb-6">
+                            <h2 class="text-2xl font-bold text-white">Resumen del Inventario</h2>
+                            <button onclick="loadAssetsFromStorage()" class="btn-secondary">
+                                <i class="fas fa-sync-alt mr-2"></i> Actualizar
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            <div class="bg-white/10 p-4 rounded-xl">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <p class="text-white/70 text-sm">Total Activos</p>
+                                        <p class="text-2xl font-bold text-white" id="total-assets">0</p>
+                                    </div>
+                                    <div class="w-12 h-12 rounded-lg bg-indigo-500/20 flex items-center justify-center">
+                                        <i class="fas fa-box text-indigo-300"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-white/10 p-4 rounded-xl">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <p class="text-white/70 text-sm">Con QR Generado</p>
+                                        <p class="text-2xl font-bold text-white" id="with-qr">0</p>
+                                    </div>
+                                    <div class="w-12 h-12 rounded-lg bg-green-500/20 flex items-center justify-center">
+                                        <i class="fas fa-qrcode text-green-300"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-white/10 p-4 rounded-xl">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <p class="text-white/70 text-sm">Con Fotos</p>
+                                        <p class="text-2xl font-bold text-white" id="with-photos">0</p>
+                                    </div>
+                                    <div class="w-12 h-12 rounded-lg bg-yellow-500/20 flex items-center justify-center">
+                                        <i class="fas fa-camera text-yellow-300"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-white/10 p-4 rounded-xl">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <p class="text-white/70 text-sm">Valor Total</p>
+                                        <p class="text-2xl font-bold text-white" id="total-value">$0</p>
+                                    </div>
+                                    <div class="w-12 h-12 rounded-lg bg-blue-500/20 flex items-center justify-center">
+                                        <i class="fas fa-dollar-sign text-blue-300"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Activos Recientes -->
+                    <div class="glass-card p-6">
+                        <div class="flex justify-between items-center mb-6">
+                            <h2 class="text-2xl font-bold text-white">Activos Recientes</h2>
+                            <div class="flex space-x-3">
+                                <button onclick="navigateTo('inventory')" class="text-white hover:text-indigo-300 transition">
+                                    Ver todos <i class="fas fa-arrow-right ml-1"></i>
+                                </button>
+                                <button onclick="loadAssetsFromStorage()" class="text-white hover:text-indigo-300 transition">
+                                    <i class="fas fa-sync-alt"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div id="recent-assets">
+                            <!-- Los activos recientes se cargarán aquí -->
+                            <div class="text-center py-12">
+                                <i class="fas fa-inbox text-white/50 text-4xl mb-4"></i>
+                                <p class="text-white/70">No hay activos registrados aún</p>
+                                <p class="text-sm text-white/60 mb-4">Agrega tu primer activo para comenzar</p>
+                                <button onclick="navigateTo('add-asset')" class="btn-primary mt-2">
+                                    <i class="fas fa-plus mr-2"></i> Agregar Primer Activo
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sección: Inventario (Lista de Activos) -->
+        <section id="inventory-page" class="page-section hidden">
+            <div class="container mx-auto px-4 py-8">
+                <!-- Encabezado del Inventario -->
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8">
+                    <div>
+                        <h1 class="text-3xl font-bold text-white mb-2">Inventario de Activos</h1>
+                        <p class="text-white/80">Gestiona y visualiza todos tus activos</p>
+                    </div>
+                    <div class="mt-4 md:mt-0 flex space-x-3">
+                        <button onclick="navigateTo('add-asset')" class="btn-primary">
+                            <i class="fas fa-plus mr-2"></i> Nuevo Activo
+                        </button>
+                        <button onclick="navigateTo('scan')" class="btn-secondary">
+                            <i class="fas fa-qrcode mr-2"></i> Escanear
+                        </button>
+                        <button onclick="exportToCSV()" class="btn-secondary">
+                            <i class="fas fa-download mr-2"></i> Exportar CSV
+                        </button>
+                        <button onclick="loadAssetsFromStorage()" class="btn-secondary">
+                            <i class="fas fa-sync-alt mr-2"></i> Actualizar
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Filtros y Búsqueda -->
+                <div class="glass-card p-6 mb-6">
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div class="md:col-span-2">
+                            <div class="relative">
+                                <i class="fas fa-search absolute left-4 top-1/2 transform -translate-y-1/2 text-white/70"></i>
+                                <input type="text" 
+                                       id="search-inventory" 
+                                       placeholder="Buscar por nombre, marca, modelo, serial..." 
+                                       class="form-input pl-12"
+                                       oninput="filterInventory()">
+                            </div>
+                        </div>
+                        <div>
+                            <select id="filter-category" class="form-input" onchange="filterInventory()">
+                                <option value="">Todas las categorías</option>
+                                <option value="computador">Computador</option>
+                                <option value="mueble">Mueble</option>
+                                <option value="electronico">Electrónico</option>
+                                <option value="herramienta">Herramienta</option>
+                                <option value="vehiculo">Vehículo</option>
+                                <option value="otro">Otro</option>
+                            </select>
+                        </div>
+                        <div>
+                            <select id="filter-status" class="form-input" onchange="filterInventory()">
+                                <option value="">Todos los estados</option>
+                                <option value="nuevo">Nuevo</option>
+                                <option value="bueno">Bueno</option>
+                                <option value="regular">Regular</option>
+                                <option value="mantenimiento">Mantenimiento</option>
+                                <option value="obsoleto">Obsoleto</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Tabla de Activos -->
+                <div class="glass-card p-6">
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead>
+                                <tr class="border-b border-white/10">
+                                    <th class="text-left py-3 px-4 text-white font-semibold">ID</th>
+                                    <th class="text-left py-3 px-4 text-white font-semibold">Activo</th>
+                                    <th class="text-left py-3 px-4 text-white font-semibold">Categoría</th>
+                                    <th class="text-left py-3 px-4 text-white font-semibold">QR</th>
+                                    <th class="text-left py-3 px-4 text-white font-semibold">Fotos</th>
+                                    <th class="text-left py-3 px-4 text-white font-semibold">Estado</th>
+                                    <th class="text-left py-3 px-4 text-white font-semibold">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inventory-table">
+                                <!-- Los activos se cargarán aquí -->
+                                <tr>
+                                    <td colspan="7" class="text-center py-12 text-white/70">
+                                        <i class="fas fa-database text-3xl mb-4"></i>
+                                        <p>No hay activos registrados</p>
+                                        <p class="text-sm mt-2">Agrega tu primer activo para comenzar</p>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Paginación -->
+                    <div class="flex justify-between items-center mt-6 pt-6 border-t border-white/10">
+                        <div class="text-white/70">
+                            Mostrando <span id="page-start">0</span>-<span id="page-end">0</span> de <span id="total-items">0</span> activos
+                        </div>
+                        <div class="flex space-x-2">
+                            <button id="prev-page" onclick="changePage(-1)" class="px-4 py-2 rounded-lg bg-white/10 text-white hover:bg-white/20 disabled:opacity-50">
+                                <i class="fas fa-chevron-left"></i>
+                            </button>
+                            <button id="next-page" onclick="changePage(1)" class="px-4 py-2 rounded-lg bg-white/10 text-white hover:bg-white/20 disabled:opacity-50">
+                                <i class="fas fa-chevron-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sección: Configuración -->
+        <section id="settings-page" class="page-section hidden">
+            <div class="container mx-auto px-4 py-8">
+                <div class="text-center mb-8">
+                    <h1 class="text-3xl font-bold text-white mb-2">Configuración del Sistema</h1>
+                    <p class="text-white/80">Configura tu sistema de inventario</p>
+                </div>
+                
+                <div class="max-w-4xl mx-auto">
+                    <!-- Configuración General -->
+                    <div class="glass-card p-6 mb-6">
+                        <h3 class="text-xl font-bold text-white mb-4">
+                            <i class="fas fa-cogs mr-2"></i> Configuración General
+                        </h3>
+                        
+                        <div class="space-y-6">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="form-label">Nombre de la Empresa</label>
+                                    <input type="text" 
+                                           id="company-name" 
+                                           class="form-input" 
+                                           placeholder="Nombre de tu empresa">
+                                </div>
+                                <div>
+                                    <label class="form-label">Logo de la Empresa</label>
+                                    <input type="file" 
+                                           id="company-logo" 
+                                           class="form-input" 
+                                           accept="image/*">
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <label class="form-label">Prefijo de Códigos</label>
+                                <input type="text" 
+                                       id="code-prefix" 
+                                       class="form-input" 
+                                       value="ACT"
+                                       placeholder="Prefijo para códigos de activos">
+                            </div>
+                            
+                            <button onclick="saveGeneralConfig()" class="btn-primary w-full">
+                                <i class="fas fa-save mr-2"></i> Guardar Configuración General
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Configuración de Cámara y QR -->
+                    <div class="glass-card p-6 mb-6">
+                        <h3 class="text-xl font-bold text-white mb-4">
+                            <i class="fas fa-camera mr-2"></i> Configuración de Cámara y QR
+                        </h3>
+                        
+                        <div class="space-y-4">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="form-label">Calidad de Foto</label>
+                                    <select id="photo-quality" class="form-input">
+                                        <option value="0.7">Media (70%)</option>
+                                        <option value="0.9" selected>Alta (90%)</option>
+                                        <option value="1.0">Máxima (100%)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="form-label">Tamaño de QR</label>
+                                    <select id="qr-size" class="form-input">
+                                        <option value="200">Pequeño (200px)</option>
+                                        <option value="300" selected>Mediano (300px)</option>
+                                        <option value="400">Grande (400px)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="form-label">Formato de QR</label>
+                                    <select id="qr-format" class="form-input">
+                                        <option value="png">PNG</option>
+                                        <option value="jpeg" selected>JPEG</option>
+                                        <option value="svg">SVG</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="form-label">Tipo de Cámara</label>
+                                    <select id="camera-type" class="form-input">
+                                        <option value="environment">Trasera</option>
+                                        <option value="user" selected>Frontal</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <button onclick="saveCameraConfig()" class="btn-primary w-full">
+                                <i class="fas fa-save mr-2"></i> Guardar Configuración de Cámara
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Acciones de Datos -->
+                    <div class="glass-card p-6">
+                        <h3 class="text-xl font-bold text-white mb-4">
+                            <i class="fas fa-database mr-2"></i> Gestión de Datos
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label class="form-label">Exportar Datos</label>
+                                <p class="text-white/70 text-sm mb-3">Descarga todos los datos en formato CSV</p>
+                                <button onclick="exportToCSV()" class="btn-secondary w-full">
+                                    <i class="fas fa-download mr-2"></i> Exportar CSV Completo
+                                </button>
+                            </div>
+                            <div>
+                                <label class="form-label">Importar Datos</label>
+                                <p class="text-white/70 text-sm mb-3">Importa datos desde un archivo CSV</p>
+                                <input type="file" id="import-csv" accept=".csv" class="form-input mb-3">
+                                <button onclick="importFromCSV()" class="btn-secondary w-full">
+                                    <i class="fas fa-upload mr-2"></i> Importar CSV
+                                </button>
+                            </div>
+                            <div>
+                                <label class="form-label">Respaldar Datos</label>
+                                <p class="text-white/70 text-sm mb-3">Copia todos los datos al portapapeles</p>
+                                <button onclick="backupData()" class="btn-secondary w-full">
+                                    <i class="fas fa-copy mr-2"></i> Copiar al Portapapeles
+                                </button>
+                            </div>
+                            <div>
+                                <label class="form-label">Limpiar Datos</label>
+                                <p class="text-white/70 text-sm mb-3">Elimina todos los datos del sistema</p>
+                                <button onclick="confirmClearData()" class="btn-secondary w-full bg-red-600 hover:bg-red-700">
+                                    <i class="fas fa-trash mr-2"></i> Limpiar Todos los Datos
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal para Detalles del Activo -->
+    <div id="asset-detail-modal" class="modal-overlay hidden">
+        <div class="modal-content max-w-4xl">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-800" id="modal-title">Detalles del Activo</h2>
+                <button onclick="closeModal()" class="text-gray-500 hover:text-gray-700 text-2xl">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div id="modal-body" class="text-gray-700">
+                <!-- Los detalles se cargarán aquí -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Confirmación -->
+    <div id="confirmation-modal" class="modal-overlay hidden">
+        <div class="modal-content max-w-md">
+            <div class="text-center mb-6">
+                <div class="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-exclamation-triangle text-red-600 text-2xl"></i>
+                </div>
+                <h3 class="text-xl font-bold text-gray-800 mb-2" id="confirmation-title">¿Estás seguro?</h3>
+                <p class="text-gray-600" id="confirmation-message">Esta acción no se puede deshacer.</p>
+            </div>
+            <div class="flex justify-center space-x-4">
+                <button onclick="closeConfirmationModal()" class="px-6 py-2 bg-gray-200 hover:bg-gray-300 rounded-lg font-medium">
+                    Cancelar
+                </button>
+                <button onclick="confirmAction()" class="px-6 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium">
+                    Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="mt-12 py-6 border-t border-white/10">
+        <div class="container mx-auto px-4">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="mb-4 md:mb-0">
+                    <p class="text-white/80">© 2024 Sistema de Inventario de Activos</p>
+                    <p class="text-white/60 text-sm">Con QR, Cámara y Almacenamiento Local</p>
+                </div>
+                <div class="flex space-x-4">
+                    <button onclick="loadAssetsFromStorage()" class="text-white/60 hover:text-white transition">
+                        <i class="fas fa-sync-alt"></i> Actualizar
+                    </button>
+                    <button onclick="showHelp()" class="text-white/60 hover:text-white transition">
+                        <i class="fas fa-question-circle"></i> Ayuda
+                    </button>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+       // ============================================
+// BASE DE DATOS DE ARTÍCULOS POR CATEGORÍA
+// ============================================
+
+// Base de datos de artículos por categoría
+const itemDatabase = {
+    'computador': [
+        'Laptop Dell XPS 15',
+        'Laptop HP Spectre',
+        'Laptop Apple MacBook Pro',
+        'Computadora de Escritorio Dell',
+        'Computadora de Escritorio HP',
+        'Monitor 27" 4K',
+        'Monitor 24" Full HD',
+        'Teclado mecánico',
+        'Mouse inalámbrico',
+        'Impresora láser',
+        'Scanner de documentos',
+        'Tablet iPad Pro',
+        'Tablet Samsung Galaxy Tab',
+        'Servidor rack',
+        'All-in-one PC',
+        'Estación de trabajo'
+    ],
+    'mueble': [
+        'Escritorio ejecutivo',
+        'Silla ergonómica',
+        'Archivo de 4 cajones',
+        'Estantería metálica',
+        'Mesa de reuniones',
+        'Sofá de recepción',
+        'Armario de almacenamiento',
+        'Vitrina de exhibición',
+        'Taquilla metálica',
+        'Pizarra blanca',
+        'Estante modular',
+        'Banco de trabajo',
+        'Cajonera de herramientas',
+        'Perchero metálico',
+        'Mesa auxiliar',
+        'Silla de visitas'
+    ],
+    'electronico': [
+        'Proyector multimedia',
+        'Pantalla interactiva',
+        'Sistema de sonido',
+        'Router Wi-Fi 6',
+        'Switch de red',
+        'UPS 1500VA',
+        'Regulador de voltaje',
+        'Consola de audio',
+        'Micrófono inalámbrico',
+        'Cámara de seguridad',
+        'DVR 8 canales',
+        'Teléfono IP',
+        'Central telefónica',
+        'Fotocopiadora multifunción',
+        'Fax digital',
+        'Escáner de código de barras'
+    ],
+    'herramienta': [
+        'Taladro percutor',
+        'Destornillador eléctrico',
+        'Sierra circular',
+        'Pistola de calor',
+        'Multímetro digital',
+        'Probador de red',
+        'Kit de herramientas',
+        'Escalera extensible',
+        'Carro de herramientas',
+        'Aspiradora industrial',
+        'Compresor de aire',
+        'Pulidora orbital',
+        'Cortadora de césped',
+        'Generador eléctrico',
+        'Soldadora inverter',
+        'Nivel láser'
+    ],
+    'vehiculo': [
+        'Camioneta pickup',
+        'Vehículo de reparto',
+        'Motocicleta de trabajo',
+        'Carretilla elevadora',
+        'Montacargas eléctrico',
+        'Carro de plataforma',
+        'Remolque de carga',
+        'Vehículo de servicio',
+        'Carro de golf',
+        'Tractor pequeño',
+        'Cargador frontal',
+        'Vehículo utilitario',
+        'Camión de carga',
+        'Furgoneta de transporte',
+        'Autobús de personal',
+        'Vehículo de emergencia'
+    ],
+    'otro': [
+        'Extintor de incendios',
+        'Botiquín de primeros auxilios',
+        'Aire acondicionado',
+        'Calefactor portátil',
+        'Purificador de aire',
+        'Refrigerador industrial',
+        'Cafetera automática',
+        'Microondas industrial',
+        'Máquina de hielo',
+        'Báscula digital',
+        'Cámara fotográfica',
+        'Dron profesional',
+        'Equipo de laboratorio',
+        'Instrumento de medición',
+        'Máquina de ejercicio',
+        'Reloj checador'
+    ]
+};
+
+// ============================================
+// CONFIGURACIÓN DEL SISTEMA (EXISTENTE)
+// ============================================
+const CONFIG_KEY = 'inventory_config';
+const ASSETS_KEY = 'inventory_assets';
+const PHOTOS_KEY = 'inventory_photos';
+
+let assets = [];
+let filteredAssets = [];
+let config = {
+    companyName: '',
+    codePrefix: 'ACT',
+    cameraConfig: {
+        quality: '0.9',
+        cameraType: 'user',
+        qrSize: '300',
+        qrFormat: 'jpeg'
+    }
+};
+
+let currentPage = 1;
+const ITEMS_PER_PAGE = 10;
+let editingAssetId = null;
+let currentAction = null;
+let currentAssetId = null;
+
+// Variables para cámara y escaneo
+let cameraStream = null;
+let scannerStream = null;
+let currentPhoto = null;
+let currentQRCode = null;
+
+// ============================================
+// CONFIGURACIÓN GOOGLE SHEETS (NUEVA)
+// ============================================
+const SHEETS_CONFIG_KEY = 'inventory_gsheets_config';
+const SHEETS_ASSETS_KEY = 'inventory_assets_cache';
+
+const DEFAULT_SHEETS_CONFIG = {
+    sheetId: '1h_7pqBoKz45dkRhl3NYYJ2MUWY7pIAdrKCsXCsX8ljk',
+    sheetName: 'INVENTARIO',
+    apiKey: '',
+    lastSync: null,
+    connected: false
+};
+
+let gSheetsConfig = { ...DEFAULT_SHEETS_CONFIG };
+
+// ============================================
+// FUNCIONES DE SUGERENCIAS POR CATEGORÍA (EXISTENTE)
+// ============================================
+function updateItemSuggestions() {
+    const categorySelect = document.getElementById('asset-category');
+    const selectedCategory = categorySelect.value;
+    const suggestionsList = document.getElementById('item-suggestions');
+    
+    suggestionsList.innerHTML = '';
+    
+    if (selectedCategory && itemDatabase[selectedCategory]) {
+        itemDatabase[selectedCategory].forEach(item => {
+            const option = document.createElement('option');
+            option.value = item;
+            suggestionsList.appendChild(option);
+        });
+    }
+}
+
+function handleItemInput() {
+    const itemName = document.getElementById('asset-name').value;
+    const selectedCategory = document.getElementById('asset-category').value;
+    
+    if (selectedCategory && itemName) {
+        autoCompleteBrand(itemName, selectedCategory);
+        autoGenerateCode(itemName, selectedCategory);
+    }
+}
+
+function autoCompleteBrand(itemName, category) {
+    const brandInput = document.getElementById('asset-brand');
+    
+    if (brandInput.value === '') {
+        const itemLower = itemName.toLowerCase();
+        
+        if (category === 'computador') {
+            if (itemLower.includes('dell')) brandInput.value = 'Dell';
+            else if (itemLower.includes('hp') || itemLower.includes('hewlett')) brandInput.value = 'HP';
+            else if (itemLower.includes('apple') || itemLower.includes('macbook')) brandInput.value = 'Apple';
+            else if (itemLower.includes('lenovo')) brandInput.value = 'Lenovo';
+            else if (itemLower.includes('asus')) brandInput.value = 'ASUS';
+            else if (itemLower.includes('acer')) brandInput.value = 'Acer';
+        } else if (category === 'electronico') {
+            if (itemLower.includes('epson')) brandInput.value = 'Epson';
+            else if (itemLower.includes('canon')) brandInput.value = 'Canon';
+            else if (itemLower.includes('sony')) brandInput.value = 'Sony';
+            else if (itemLower.includes('samsung')) brandInput.value = 'Samsung';
+            else if (itemLower.includes('lg')) brandInput.value = 'LG';
+        }
+    }
+}
+
+function autoGenerateCode(itemName, category) {
+    const codeInput = document.getElementById('asset-code');
+    
+    if (codeInput.value === '') {
+        const prefix = getCategoryPrefix(category);
+        const timestamp = Date.now().toString().slice(-6);
+        const randomNum = Math.floor(Math.random() * 1000);
+        
+        codeInput.value = `${prefix}-${timestamp}-${randomNum}`;
+    }
+}
+
+function getCategoryPrefix(category) {
+    const prefixes = {
+        'computador': 'COMP',
+        'mueble': 'MUEB',
+        'electronico': 'ELEC',
+        'herramienta': 'HERR',
+        'vehiculo': 'VEHI',
+        'otro': 'OTRO'
+    };
+    
+    return prefixes[category] || config.codePrefix || 'ACT';
+}
+
+// ============================================
+// FUNCIONES DE CÁMARA Y FOTOS (EXISTENTE)
+// ============================================
+async function startCamera() {
+    try {
+        stopCamera();
+        
+        const cameraType = config.cameraConfig?.cameraType || 'user';
+        const constraints = {
+            video: {
+                facingMode: cameraType,
+                width: { ideal: 1280 },
+                height: { ideal: 720 }
+            }
+        };
+        
+        cameraStream = await navigator.mediaDevices.getUserMedia(constraints);
+        const video = document.getElementById('camera-video');
+        video.srcObject = cameraStream;
+        
+        showNotification('Cámara iniciada correctamente', 'success');
+        
+    } catch (error) {
+        console.error('Error al acceder a la cámara:', error);
+        showNotification('Error al acceder a la cámara: ' + error.message, 'error');
+    }
+}
+
+function stopCamera() {
+    if (cameraStream) {
+        cameraStream.getTracks().forEach(track => track.stop());
+        cameraStream = null;
+        
+        const video = document.getElementById('camera-video');
+        video.srcObject = null;
+    }
+}
+
+function takePhoto() {
+    if (!cameraStream) {
+        showNotification('Primero inicia la cámara', 'warning');
+        return;
+    }
+    
+    const video = document.getElementById('camera-video');
+    const canvas = document.getElementById('photo-canvas');
+    const ctx = canvas.getContext('2d');
+    
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    
+    const quality = parseFloat(config.cameraConfig?.quality || 0.9);
+    currentPhoto = canvas.toDataURL('image/jpeg', quality);
+    
+    const preview = document.getElementById('photo-preview');
+    preview.src = currentPhoto;
+    
+    document.getElementById('photo-preview-container').classList.remove('hidden');
+    showNotification('Foto capturada correctamente', 'success');
+}
+
+function savePhoto() {
+    if (!currentPhoto) {
+        showNotification('No hay foto para guardar', 'warning');
+        return;
+    }
+    
+    const assetCode = document.getElementById('asset-code').value;
+    if (!assetCode) {
+        showNotification('Primero ingresa un código de activo', 'warning');
+        return;
+    }
+    
+    savePhotoForAsset(assetCode, currentPhoto);
+    updatePhotoGallery(assetCode);
+    
+    showNotification('Foto guardada correctamente', 'success');
+    retakePhoto();
+}
+
+function retakePhoto() {
+    currentPhoto = null;
+    document.getElementById('photo-preview-container').classList.add('hidden');
+}
+
+function savePhotoForAsset(assetCode, photoData) {
+    const photos = JSON.parse(localStorage.getItem(PHOTOS_KEY) || '{}');
+    
+    if (!photos[assetCode]) {
+        photos[assetCode] = [];
+    }
+    
+    photos[assetCode].push({
+        data: photoData,
+        timestamp: new Date().toISOString(),
+        id: 'photo_' + Date.now()
+    });
+    
+    localStorage.setItem(PHOTOS_KEY, JSON.stringify(photos));
+    updateDashboardStats();
+}
+
+function getPhotosForAsset(assetCode) {
+    const photos = JSON.parse(localStorage.getItem(PHOTOS_KEY) || '{}');
+    return photos[assetCode] || [];
+}
+
+function updatePhotoGallery(assetCode) {
+    const photos = getPhotosForAsset(assetCode);
+    const gallery = document.getElementById('photo-gallery');
+    const container = document.getElementById('photo-gallery-container');
+    
+    gallery.innerHTML = '';
+    
+    if (photos.length > 0) {
+        photos.forEach((photo, index) => {
+            const img = document.createElement('img');
+            img.src = photo.data;
+            img.className = 'photo-thumbnail';
+            img.alt = `Foto ${index + 1}`;
+            img.onclick = () => viewPhoto(photo.data);
+            gallery.appendChild(img);
+        });
+        
+        container.classList.remove('hidden');
+    } else {
+        container.classList.add('hidden');
+    }
+}
+
+function viewPhoto(photoData) {
+    const modal = document.createElement('div');
+    modal.className = 'modal-overlay';
+    modal.innerHTML = `
+        <div class="modal-content">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold">Foto del Activo</h3>
+                <button onclick="this.parentElement.parentElement.parentElement.remove()" 
+                        class="text-gray-500 hover:text-gray-700 text-2xl">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <img src="${photoData}" class="max-w-full max-h-[70vh] rounded-lg">
+            <div class="mt-4 flex justify-center">
+                <button onclick="downloadPhoto('${photoData}')" class="btn-primary">
+                    <i class="fas fa-download mr-2"></i> Descargar Foto
+                </button>
+            </div>
+        </div>
+    `;
+    
+    document.body.appendChild(modal);
+}
+
+function downloadPhoto(photoData) {
+    const link = document.createElement('a');
+    link.href = photoData;
+    link.download = `foto_activo_${new Date().toISOString().split('T')[0]}.jpg`;
+    link.click();
+}
+
+// ============================================
+// FUNCIONES DE GENERACIÓN DE QR (EXISTENTE)
+// ============================================
+function generateQRCode() {
+    const assetCode = document.getElementById('asset-code').value;
+    const assetName = document.getElementById('asset-name').value;
+    
+    if (!assetCode || !assetName) {
+        showNotification('Primero completa el código y nombre del activo', 'warning');
+        return;
+    }
+    
+    const qrData = {
+        code: assetCode,
+        name: assetName,
+        timestamp: new Date().toISOString(),
+        type: 'asset_qr'
+    };
+    
+    const qrString = JSON.stringify(qrData);
+    const canvas = document.getElementById('qr-canvas');
+    const size = parseInt(config.cameraConfig?.qrSize || 300);
+    
+    canvas.width = size;
+    canvas.height = size;
+    
+    QRCode.toCanvas(canvas, qrString, {
+        width: size,
+        margin: 1,
+        color: {
+            dark: '#000000',
+            light: '#FFFFFF'
+        }
+    }, function(error) {
+        if (error) {
+            console.error('Error generando QR:', error);
+            showNotification('Error generando código QR', 'error');
+        } else {
+            currentQRCode = canvas.toDataURL(`image/${config.cameraConfig?.qrFormat || 'jpeg'}`);
+            showNotification('Código QR generado correctamente', 'success');
+        }
+    });
+}
+
+function downloadQRCode() {
+    if (!currentQRCode) {
+        showNotification('Primero genera un código QR', 'warning');
+        return;
+    }
+    
+    const assetCode = document.getElementById('asset-code').value;
+    const format = config.cameraConfig?.qrFormat || 'jpeg';
+    
+    const link = document.createElement('a');
+    link.href = currentQRCode;
+    link.download = `qr_${assetCode}_${new Date().toISOString().split('T')[0]}.${format}`;
+    link.click();
+    
+    showNotification('Código QR descargado', 'success');
+}
+
+// ============================================
+// FUNCIONES DE ESCANEO DE QR (EXISTENTE)
+// ============================================
+async function startScanner() {
+    try {
+        stopScanner();
+        
+        const constraints = {
+            video: {
+                facingMode: 'environment',
+                width: { ideal: 1280 },
+                height: { ideal: 720 }
+            }
+        };
+        
+        scannerStream = await navigator.mediaDevices.getUserMedia(constraints);
+        const video = document.getElementById('scanner-video');
+        video.srcObject = scannerStream;
+        
+        startQRDetection(video);
+        
+        showNotification('Escáner iniciado correctamente', 'success');
+        
+    } catch (error) {
+        console.error('Error al acceder a la cámara del escáner:', error);
+        showNotification('Error al iniciar escáner: ' + error.message, 'error');
+    }
+}
+
+function stopScanner() {
+    if (scannerStream) {
+        scannerStream.getTracks().forEach(track => track.stop());
+        scannerStream = null;
+        
+        const video = document.getElementById('scanner-video');
+        video.srcObject = null;
+    }
+}
+
+function startQRDetection(video) {
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    
+    function scanQR() {
+        if (video.readyState === video.HAVE_ENOUGH_DATA) {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const code = jsQR(imageData.data, imageData.width, imageData.height);
+            
+            if (code) {
+                handleScannedQR(code.data);
+                stopScanner();
+            }
+        }
+        
+        if (scannerStream) {
+            requestAnimationFrame(scanQR);
+        }
+    }
+    
+    scanQR();
+}
+
+function handleScannedQR(qrData) {
+    try {
+        const data = JSON.parse(qrData);
+        
+        if (data.type === 'asset_qr' && data.code) {
+            const asset = assets.find(a => a.code === data.code);
+            
+            if (asset) {
+                showAssetScanResult(asset);
+            } else {
+                showNotification('Activo no encontrado', 'warning');
+                showScanResult(`
+                    <div class="text-center p-4">
+                        <i class="fas fa-exclamation-triangle text-yellow-500 text-4xl mb-4"></i>
+                        <h4 class="text-lg font-bold text-white mb-2">Activo no encontrado</h4>
+                        <p class="text-white/70">Código: ${data.code}</p>
+                    </div>
+                `);
+            }
+        }
+    } catch (error) {
+        const asset = assets.find(a => a.code === qrData);
+        
+        if (asset) {
+            showAssetScanResult(asset);
+        } else {
+            showNotification('Código QR no reconocido', 'error');
+        }
+    }
+}
+
+function showAssetScanResult(asset) {
+    const photos = getPhotosForAsset(asset.code);
+    const hasPhotos = photos.length > 0;
+    
+    let photosHTML = '';
+    if (hasPhotos) {
+        photosHTML = `
+            <div class="mt-4">
+                <h5 class="font-bold text-white mb-2">Fotos del activo:</h5>
+                <div class="photo-gallery">
+                    ${photos.slice(0, 3).map(photo => 
+                        `<img src="${photo.data}" class="photo-thumbnail" onclick="viewPhoto('${photo.data}')">`
+                    ).join('')}
+                </div>
+            </div>
+        `;
+    }
+    
+    showScanResult(`
+        <div class="animate__animated animate__fadeIn">
+            <div class="flex items-start space-x-4">
+                <div class="flex-1">
+                    <h4 class="text-xl font-bold text-white mb-2">${asset.name}</h4>
+                    <div class="grid grid-cols-2 gap-2 text-sm">
+                        <div>
+                            <span class="text-white/70">Código:</span>
+                            <p class="text-white font-semibold">${asset.code}</p>
+                        </div>
+                        <div>
+                            <span class="text-white/70">Categoría:</span>
+                            <p class="text-white font-semibold">${getCategoryLabel(asset.category)}</p>
+                        </div>
+                        <div>
+                            <span class="text-white/70">Estado:</span>
+                            <p class="text-white font-semibold">${getStatusBadge(asset.status)}</p>
+                        </div>
+                        <div>
+                            <span class="text-white/70">Ubicación:</span>
+                            <p class="text-white font-semibold">${asset.location}</p>
+                        </div>
+                    </div>
+                    ${photosHTML}
+                </div>
+                <div class="text-right">
+                    <button onclick="loadAssetIntoForm('${asset.id}')" class="btn-primary mb-2">
+                        <i class="fas fa-edit mr-1"></i> Editar
+                    </button>
+                    <button onclick="viewAssetDetail('${asset.id}')" class="btn-secondary">
+                        <i class="fas fa-eye mr-1"></i> Ver Detalles
+                    </button>
+                </div>
+            </div>
+            <div class="mt-4 pt-4 border-t border-white/10">
+                <p class="text-white/70 text-sm">Escaneado el ${new Date().toLocaleString()}</p>
+                <p class="text-green-400 text-sm mt-1">
+                    <i class="fas fa-check-circle mr-1"></i> Activo válido y registrado
+                </p>
+            </div>
+        </div>
+    `);
+    
+    showNotification(`Activo encontrado: ${asset.name}`, 'success');
+}
+
+function showScanResult(html) {
+    const resultElement = document.getElementById('scan-result');
+    const contentElement = document.getElementById('scan-result-content');
+    
+    contentElement.innerHTML = html;
+    resultElement.classList.remove('hidden');
+}
+
+function clearScanResult() {
+    document.getElementById('scan-result').classList.add('hidden');
+    document.getElementById('scan-result-content').innerHTML = '';
+}
+
+function uploadQRImage() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    
+    input.onchange = async (event) => {
+        const file = event.target.files[0];
+        if (!file) return;
+        
+        const reader = new FileReader();
+        
+        reader.onload = async (e) => {
+            const img = new Image();
+            img.src = e.target.result;
+            
+            img.onload = () => {
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                
+                canvas.width = img.width;
+                canvas.height = img.height;
+                ctx.drawImage(img, 0, 0);
+                
+                const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                const code = jsQR(imageData.data, imageData.width, imageData.height);
+                
+                if (code) {
+                    handleScannedQR(code.data);
+                } else {
+                    showNotification('No se encontró código QR en la imagen', 'warning');
+                }
+            };
+        };
+        
+        reader.readAsDataURL(file);
+    };
+    
+    input.click();
+}
+
+// ============================================
+// FUNCIONES GOOGLE SHEETS (NUEVAS)
+// ============================================
+
+// Cargar configuración desde LocalStorage
+function loadSheetsConfig() {
+    const savedConfig = localStorage.getItem(SHEETS_CONFIG_KEY);
+    if (savedConfig) {
+        gSheetsConfig = { ...DEFAULT_SHEETS_CONFIG, ...JSON.parse(savedConfig) };
+        updateSheetsConnectionStatus();
+        return true;
+    }
+    return false;
+}
+
+// Actualizar estado de conexión en la interfaz
+function updateSheetsConnectionStatus() {
+    const statusElement = document.getElementById('connection-status');
+    
+    if (!statusElement) return;
+    
+    if (gSheetsConfig.sheetId && gSheetsConfig.connected) {
+        statusElement.className = 'connection-status connected ml-4';
+        statusElement.innerHTML = '<i class="fas fa-check-circle mr-2"></i><span>Conectado a Google Sheets</span>';
+    } else if (gSheetsConfig.sheetId) {
+        statusElement.className = 'connection-status disconnected ml-4';
+        statusElement.innerHTML = '<i class="fas fa-plug mr-2"></i><span>Configurado</span>';
+    } else {
+        statusElement.className = 'connection-status disconnected ml-4';
+        statusElement.innerHTML = '<i class="fas fa-times-circle mr-2"></i><span>Desconectado</span>';
+    }
+}
+
+// Probar conexión con Google Sheets
+async function testSheetConnection() {
+    const sheetIdInput = document.getElementById('sheet-id');
+    const sheetNameInput = document.getElementById('sheet-name');
+    
+    const sheetId = sheetIdInput ? sheetIdInput.value.trim() : gSheetsConfig.sheetId;
+    const sheetName = sheetNameInput ? sheetNameInput.value.trim() : gSheetsConfig.sheetName || 'INVENTARIO';
+    
+    if (!sheetId) {
+        showNotification('Por favor, ingresa un Sheet ID válido', 'error');
+        return;
+    }
+    
+    try {
+        showNotification('Probando conexión con Google Sheets...', 'info');
+        
+        const csvUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=${sheetName}`;
+        
+        const response = await fetch(csvUrl);
+        
+        if (response.ok) {
+            const csvText = await response.text();
+            
+            if (csvText.includes('<html') || csvText.includes('error')) {
+                throw new Error('La hoja no está compartida públicamente o el nombre es incorrecto');
+            }
+            
+            gSheetsConfig.sheetId = sheetId;
+            gSheetsConfig.sheetName = sheetName;
+            gSheetsConfig.connected = true;
+            gSheetsConfig.lastSync = new Date().toISOString();
+            
+            localStorage.setItem(SHEETS_CONFIG_KEY, JSON.stringify(gSheetsConfig));
+            
+            updateSheetsConnectionStatus();
+            showNotification('✅ Conexión exitosa con Google Sheets', 'success');
+            
+            setTimeout(() => loadDataFromSheets(), 1000);
+            
+        } else {
+            throw new Error(`Error ${response.status}: ${response.statusText}`);
+        }
+        
+    } catch (error) {
+        console.error('Error al conectar con Google Sheets:', error);
+        
+        try {
+            showNotification('Intentando método alternativo...', 'info');
+            
+            const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(`https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=${sheetName}`)}`;
+            const proxyResponse = await fetch(proxyUrl);
+            
+            if (proxyResponse.ok) {
+                const proxyData = await proxyResponse.json();
+                
+                gSheetsConfig.sheetId = sheetId;
+                gSheetsConfig.sheetName = sheetName;
+                gSheetsConfig.connected = true;
+                gSheetsConfig.lastSync = new Date().toISOString();
+                
+                localStorage.setItem(SHEETS_CONFIG_KEY, JSON.stringify(gSheetsConfig));
+                
+                updateSheetsConnectionStatus();
+                showNotification('✅ Conexión exitosa (usando proxy)', 'success');
+                setTimeout(() => loadDataFromSheets(), 1000);
+            } else {
+                showNotification(`❌ Error 403: Permisos insuficientes. Comparte tu Google Sheet como "Cualquiera con el enlace"`, 'error');
+            }
+        } catch (proxyError) {
+            showNotification(`❌ Error: ${error.message}. Verifica: 1) Nombre de hoja: "INVENTARIO", 2) Compartir como "Cualquiera con el enlace"`, 'error');
+        }
+    }
+}
+
+// Cargar datos desde Google Sheets
+async function loadDataFromSheets() {
+    if (!gSheetsConfig.sheetId) {
+        showNotification('Primero debes configurar el Sheet ID', 'warning');
+        navigateTo('settings');
+        return;
+    }
+    
+    try {
+        showNotification('Cargando datos desde Google Sheets...', 'info');
+        
+        const csvUrl = `https://docs.google.com/spreadsheets/d/${gSheetsConfig.sheetId}/gviz/tq?tqx=out:csv&sheet=${gSheetsConfig.sheetName}`;
+        
+        let response = await fetch(csvUrl);
+        let csvText = '';
+        
+        if (!response.ok) {
+            const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(csvUrl)}`;
+            const proxyResponse = await fetch(proxyUrl);
+            
+            if (!proxyResponse.ok) {
+                throw new Error('No se pudo conectar al Google Sheet');
+            }
+            
+            const proxyData = await proxyResponse.json();
+            csvText = proxyData.contents;
+        } else {
+            csvText = await response.text();
+        }
+        
+        if (!csvText || csvText.includes('error') || csvText.includes('<html')) {
+            throw new Error('El formato de la hoja es incorrecto o está vacía');
+        }
+        
+        const rows = parseCSV(csvText);
+        
+        if (rows.length === 0) {
+            showNotification('La hoja está vacía. Agrega datos en Google Sheets.', 'warning');
+        } else {
+            const sheetAssets = parseSheetData(rows);
+            
+            // Fusionar con datos locales existentes
+            sheetAssets.forEach(sheetAsset => {
+                const existingIndex = assets.findIndex(a => a.code === sheetAsset.code);
+                if (existingIndex !== -1) {
+                    // Actualizar activo existente con datos de Google Sheets
+                    assets[existingIndex] = { ...assets[existingIndex], ...sheetAsset };
+                } else {
+                    // Agregar nuevo activo desde Google Sheets
+                    assets.push(sheetAsset);
+                }
+            });
+            
+            // Guardar en almacenamiento local
+            saveAssetsToStorage();
+            
+            // Actualizar configuración
+            gSheetsConfig.lastSync = new Date().toISOString();
+            localStorage.setItem(SHEETS_CONFIG_KEY, JSON.stringify(gSheetsConfig));
+            
+            showNotification(`✅ ${sheetAssets.length} activos cargados desde Google Sheets`, 'success');
+        }
+        
+        // Actualizar todas las vistas
+        updateDashboardStats();
+        updateRecentAssets();
+        updateInventoryView();
+        updateSheetsConnectionStatus();
+        
+    } catch (error) {
+        console.error('Error al cargar datos:', error);
+        showNotification(`❌ Error al cargar datos: ${error.message}`, 'error');
+    }
+}
+
+// Función para parsear CSV
+function parseCSV(csvText) {
+    const rows = [];
+    const lines = csvText.split('\n');
+    
+    for (const line of lines) {
+        if (line.trim() === '') continue;
+        
+        const regex = /(?:,|\n|^)("(?:(?:"")*[^"]*)*"|[^",\n]*|(?:\n|$))/g;
+        const matches = [...line.matchAll(regex)];
+        
+        if (matches.length > 0) {
+            const row = matches.map(match => {
+                let cell = match[1] || '';
+                if (cell.startsWith('"') && cell.endsWith('"')) {
+                    cell = cell.slice(1, -1);
+                }
+                cell = cell.replace(/""/g, '"');
+                return cell.trim();
+            });
+            rows.push(row);
+        }
+    }
+    
+    return rows;
+}
+
+// Parsear datos de Google Sheets a objetos de activos
+function parseSheetData(rows) {
+    if (rows.length < 2) return [];
+    
+    const headers = rows[0].map(h => h.toLowerCase().trim());
+    const sheetAssets = [];
+    
+    for (let i = 1; i < rows.length; i++) {
+        const row = rows[i];
+        if (!row || row.length === 0) continue;
+        
+        const asset = {
+            id: row[0] || `GS-${Date.now()}-${i}`,
+            code: row[1] || '',
+            name: row[2] || '',
+            category: row[3]?.toLowerCase() || 'otro',
+            quantity: parseInt(row[4]) || 1,
+            brand: row[5] || '',
+            model: row[6] || '',
+            serial: row[7] || '',
+            status: row[8]?.toLowerCase() || 'bueno',
+            location: row[9] || '',
+            department: row[10] || '',
+            responsible: row[11] || '',
+            acquisitionDate: row[12] || '',
+            value: parseFloat(row[13]) || 0,
+            depreciation: row[14] || '',
+            usefulLife: parseInt(row[15]) || 0,
+            notes: row[16] || '',
+            createdAt: row[17] || new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+        };
+        
+        sheetAssets.push(asset);
+    }
+    
+    return sheetAssets;
+}
+
+// Exportar a CSV para Google Sheets
+function exportToCSVForSheets() {
+    if (assets.length === 0) {
+        showNotification('No hay datos para exportar', 'warning');
+        return;
+    }
+    
+    const headers = ['ID', 'Código', 'Nombre', 'Categoría', 'Cantidad', 'Marca', 'Modelo', 'Serial', 'Estado', 
+                   'Ubicación', 'Departamento', 'Responsable', 'Fecha Adquisición', 'Valor', 'Depreciación', 
+                   'Vida Útil', 'Observaciones', 'Fecha Registro', 'Fecha Actualización'];
+    
+    const rows = assets.map(asset => [
+        asset.id,
+        asset.code,
+        asset.name,
+        asset.category,
+        asset.quantity,
+        asset.brand || '',
+        asset.model || '',
+        asset.serial || '',
+        asset.status,
+        asset.location,
+        asset.department || '',
+        asset.responsible || '',
+        asset.acquisitionDate || '',
+        asset.value || '',
+        asset.depreciation || '',
+        asset.usefulLife || '',
+        asset.notes || '',
+        asset.createdAt || '',
+        asset.updatedAt || ''
+    ]);
+    
+    const csvContent = [
+        headers.join(','),
+        ...rows.map(row => row.map(cell => `"${cell}"`).join(','))
+    ].join('\n');
+    
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    
+    link.setAttribute('href', url);
+    link.setAttribute('download', `inventario_google_sheets_${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = 'hidden';
+    
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    showNotification(`${assets.length} activos exportados a CSV para Google Sheets`, 'success');
+}
+
+// Guardar configuración de Google Sheets
+function saveSheetsConfig() {
+    const sheetIdInput = document.getElementById('sheet-id');
+    const sheetNameInput = document.getElementById('sheet-name');
+    const apiKeyInput = document.getElementById('api-key');
+    
+    if (sheetIdInput) gSheetsConfig.sheetId = sheetIdInput.value.trim();
+    if (sheetNameInput) gSheetsConfig.sheetName = sheetNameInput.value.trim() || 'INVENTARIO';
+    if (apiKeyInput) gSheetsConfig.apiKey = apiKeyInput.value.trim();
+    
+    localStorage.setItem(SHEETS_CONFIG_KEY, JSON.stringify(gSheetsConfig));
+    showNotification('Configuración de Google Sheets guardada', 'success');
+    updateSheetsConnectionStatus();
+}
+
+// Mostrar instrucciones para guardar manualmente
+function showAdvancedSaveInstructions(rowData) {
+    const csvRow = rowData.map(cell => `"${cell}"`).join(',');
+    
+    const instructions = `
+        <div class="modal-content max-w-2xl">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-2xl font-bold text-gray-800">Guardar en Google Sheets</h3>
+                <button onclick="closeModal()" class="text-gray-500 hover:text-gray-700 text-2xl">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="space-y-4">
+                <p class="text-gray-700">
+                    Para guardar este activo en Google Sheets, sigue estos pasos:
+                </p>
+                
+                <div class="bg-blue-50 p-4 rounded-lg">
+                    <h4 class="font-bold text-blue-800 mb-2">Método 1: Copiar y Pegar Manualmente</h4>
+                    <ol class="list-decimal list-inside text-blue-700 space-y-1">
+                        <li>Abre tu Google Sheet</li>
+                        <li>Ve a la última fila vacía</li>
+                        <li>Copia esta fila de datos:</li>
+                    </ol>
+                    <div class="mt-2 p-3 bg-gray-900 text-gray-100 rounded font-mono text-sm overflow-x-auto">
+                        ${csvRow}
+                    </div>
+                    <p class="text-blue-700 mt-2">4. Pega los datos en la fila correspondiente</p>
+                </div>
+                
+                <div class="bg-green-50 p-4 rounded-lg">
+                    <h4 class="font-bold text-green-800 mb-2">Método 2: Exportar e Importar</h4>
+                    <ol class="list-decimal list-inside text-green-700 space-y-1">
+                        <li>Exporta todos los datos a CSV usando el botón "Exportar CSV"</li>
+                        <li>Abre el archivo CSV en Excel o Google Sheets</li>
+                        <li>Agrega la nueva fila de datos</li>
+                        <li>Guarda el archivo y súbelo a Google Sheets</li>
+                    </ol>
+                </div>
+                
+                <div class="flex justify-end space-x-3 mt-6">
+                    <button onclick="closeModal()" class="px-4 py-2 bg-gray-200 hover:bg-gray-300 rounded-lg font-medium">
+                        Cerrar
+                    </button>
+                    <button onclick="exportSingleRowToCSV(rowData)" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium">
+                        <i class="fas fa-download mr-2"></i> Exportar Fila
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // Crear modal temporal
+    const modal = document.createElement('div');
+    modal.className = 'modal-overlay';
+    modal.innerHTML = instructions;
+    document.body.appendChild(modal);
+    
+    // Exponer función para exportar fila
+    window.exportSingleRowToCSV = function(data) {
+        const csvContent = `ID,Código,Nombre,Categoría,Cantidad,Marca,Modelo,Serial,Estado,Ubicación,Departamento,Responsable,Fecha Adquisición,Valor,Depreciación,Vida Útil,Observaciones,Fecha Registro,Fecha Actualización\n${data.map(cell => `"${cell}"`).join(',')}`;
+        
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        
+        link.setAttribute('href', url);
+        link.setAttribute('download', `activo_${data[1] || 'nuevo'}.csv`);
+        link.style.visibility = 'hidden';
+        
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        
+        showNotification('Fila exportada a CSV', 'success');
+        closeModal();
+    };
+    
+    window.closeModal = function() {
+        document.body.removeChild(modal);
+    };
+}
+
+// Navegación a página de configuración de Google Sheets
+function navigateToSheetsConfig() {
+    const settingsPage = document.getElementById('settings-page');
+    if (!settingsPage) return;
+    
+    // Reemplazar el contenido de la página de configuración
+    settingsPage.innerHTML = `
+        <div class="container mx-auto px-4 py-8">
+            <div class="text-center mb-8">
+                <h1 class="text-3xl font-bold text-white mb-2">Configuración de Google Sheets</h1>
+                <p class="text-white/80">Configura la conexión con Google Sheets</p>
+            </div>
+            
+            <div class="max-w-4xl mx-auto">
+                <div class="glass-card p-6">
+                    <h3 class="text-xl font-bold text-white mb-4">
+                        <i class="fas fa-google mr-2"></i> Configuración de Google Sheets
+                    </h3>
+                    
+                    <div class="space-y-6">
+                        <div>
+                            <label class="form-label">Google Sheet ID</label>
+                            <input type="text" 
+                                   id="sheet-id" 
+                                   class="form-input" 
+                                   placeholder="Ej: 1h_7pqBoKz45dkRhl3NYYJ2MUWY7pIAdrKCsXCsX8ljk"
+                                   value="${gSheetsConfig.sheetId || ''}">
+                            <p class="text-white/60 text-sm mt-1">El ID de tu hoja de Google Sheets</p>
+                        </div>
+                        
+                        <div>
+                            <label class="form-label">Nombre de la Hoja</label>
+                            <input type="text" 
+                                   id="sheet-name" 
+                                   class="form-input" 
+                                   placeholder="INVENTARIO"
+                                   value="${gSheetsConfig.sheetName || 'INVENTARIO'}">
+                            <p class="text-white/60 text-sm mt-1">Nombre de la pestaña dentro del Google Sheet</p>
+                        </div>
+                        
+                        <div>
+                            <label class="form-label">API Key (Opcional)</label>
+                            <input type="password" 
+                                   id="api-key" 
+                                   class="form-input" 
+                                   placeholder="Tu API Key de Google"
+                                   value="${gSheetsConfig.apiKey || ''}">
+                            <p class="text-white/60 text-sm mt-1">Solo necesario para hojas privadas</p>
+                        </div>
+                        
+                        <div class="bg-blue-50/20 p-4 rounded-lg">
+                            <h4 class="font-bold text-white mb-2">Instrucciones:</h4>
+                            <ul class="text-white/70 text-sm list-disc list-inside space-y-1">
+                                <li>Comparte tu Google Sheet como "Cualquiera con el enlace"</li>
+                                <li>La hoja debe llamarse "INVENTARIO" o especifica el nombre</li>
+                                <li>El formato debe tener los encabezados correctos</li>
+                                <li>Prueba la conexión antes de usar</li>
+                            </ul>
+                        </div>
+                        
+                        <div class="flex space-x-4">
+                            <button onclick="saveSheetsConfig()" class="btn-primary flex-1">
+                                <i class="fas fa-save mr-2"></i> Guardar Configuración
+                            </button>
+                            <button onclick="testSheetConnection()" class="btn-secondary flex-1">
+                                <i class="fas fa-plug mr-2"></i> Probar Conexión
+                            </button>
+                        </div>
+                        
+                        <div class="flex space-x-4">
+                            <button onclick="loadDataFromSheets()" class="btn-secondary flex-1">
+                                <i class="fas fa-sync-alt mr-2"></i> Sincronizar desde Sheets
+                            </button>
+                            <button onclick="exportToCSVForSheets()" class="btn-secondary flex-1">
+                                <i class="fas fa-download mr-2"></i> Exportar para Sheets
+                            </button>
+                        </div>
+                        
+                        ${gSheetsConfig.lastSync ? `
+                            <div class="text-center text-white/70 text-sm">
+                                Última sincronización: ${new Date(gSheetsConfig.lastSync).toLocaleString()}
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    navigateTo('settings');
+}
+
+// ============================================
+// FUNCIONES DEL SISTEMA (EXISTENTES - ACTUALIZADAS)
+// ============================================
+
+function initializeSystem() {
+    // Cargar configuración local
+    loadConfig();
+    
+    // Cargar configuración de Google Sheets
+    loadSheetsConfig();
+    
+    // Cargar datos desde almacenamiento local
+    loadAssetsFromStorage();
+    
+    // Cargar datos desde Google Sheets si hay conexión
+    if (gSheetsConfig.connected && gSheetsConfig.sheetId) {
+        setTimeout(() => loadDataFromSheets(), 2000);
+    }
+    
+    initializeEvents();
+    updateDashboardStats();
+    
+    // Agregar botón de Google Sheets a la navegación
+    addSheetsToNavigation();
+    
+    showNotification('Sistema de inventario cargado correctamente', 'success');
+}
+
+function loadConfig() {
+    const savedConfig = localStorage.getItem(CONFIG_KEY);
+    if (savedConfig) {
+        config = JSON.parse(savedConfig);
+        
+        // Actualizar campos de configuración
+        document.getElementById('company-name').value = config.companyName || '';
+        document.getElementById('code-prefix').value = config.codePrefix || 'ACT';
+        
+        if (config.cameraConfig) {
+            document.getElementById('photo-quality').value = config.cameraConfig.quality || '0.9';
+            document.getElementById('camera-type').value = config.cameraConfig.cameraType || 'user';
+            document.getElementById('qr-size').value = config.cameraConfig.qrSize || '300';
+            document.getElementById('qr-format').value = config.cameraConfig.qrFormat || 'jpeg';
+        }
+    }
+}
+
+function saveGeneralConfig() {
+    config.companyName = document.getElementById('company-name').value.trim();
+    config.codePrefix = document.getElementById('code-prefix').value.trim();
+    
+    localStorage.setItem(CONFIG_KEY, JSON.stringify(config));
+    showNotification('Configuración general guardada', 'success');
+}
+
+function saveCameraConfig() {
+    config.cameraConfig = {
+        quality: document.getElementById('photo-quality').value,
+        cameraType: document.getElementById('camera-type').value,
+        qrSize: document.getElementById('qr-size').value,
+        qrFormat: document.getElementById('qr-format').value
+    };
+    
+    localStorage.setItem(CONFIG_KEY, JSON.stringify(config));
+    showNotification('Configuración de cámara guardada', 'success');
+}
+
+function saveAsset(formData) {
+    const asset = {
+        id: editingAssetId || 'asset_' + Date.now(),
+        name: document.getElementById('asset-name').value,
+        category: document.getElementById('asset-category').value,
+        code: document.getElementById('asset-code').value,
+        quantity: parseInt(document.getElementById('asset-quantity').value),
+        brand: document.getElementById('asset-brand').value,
+        model: document.getElementById('asset-model').value,
+        serial: document.getElementById('asset-serial').value,
+        status: document.getElementById('asset-status').value,
+        location: document.getElementById('asset-location').value,
+        department: document.getElementById('asset-department').value,
+        responsible: document.getElementById('asset-responsible').value,
+        acquisitionDate: document.getElementById('asset-acquisition-date').value,
+        value: parseFloat(document.getElementById('asset-value').value) || 0,
+        depreciation: document.getElementById('asset-depreciation').value,
+        usefulLife: parseInt(document.getElementById('asset-useful-life').value) || 0,
+        notes: document.getElementById('asset-notes').value,
+        createdAt: editingAssetId ? (assets.find(a => a.id === editingAssetId)?.createdAt || new Date().toISOString()) : new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+    };
+    
+    if (editingAssetId) {
+        const index = assets.findIndex(a => a.id === editingAssetId);
+        if (index !== -1) {
+            assets[index] = asset;
+        }
+    } else {
+        assets.unshift(asset);
+    }
+    
+    // Guardar en almacenamiento local
+    saveAssetsToStorage();
+    
+    // Si hay conexión con Google Sheets, mostrar instrucciones para guardar
+    if (gSheetsConfig.connected) {
+        showAdvancedSaveInstructions([
+            asset.id,
+            asset.code,
+            asset.name,
+            asset.category,
+            asset.quantity,
+            asset.brand,
+            asset.model,
+            asset.serial,
+            asset.status,
+            asset.location,
+            asset.department,
+            asset.responsible,
+            asset.acquisitionDate,
+            asset.value,
+            asset.depreciation,
+            asset.usefulLife,
+            asset.notes,
+            asset.createdAt,
+            asset.updatedAt
+        ]);
+    } else {
+        showNotification(editingAssetId ? 'Activo actualizado' : 'Activo guardado', 'success');
+    }
+    
+    resetForm();
+    navigateTo('inventory');
+}
+
+function loadAssetsFromStorage() {
+    const savedAssets = localStorage.getItem(ASSETS_KEY);
+    if (savedAssets) {
+        assets = JSON.parse(savedAssets);
+        filteredAssets = [...assets];
+        updateDashboardStats();
+        updateInventoryView();
+        updateRecentAssets();
+    }
+}
+
+function saveAssetsToStorage() {
+    localStorage.setItem(ASSETS_KEY, JSON.stringify(assets));
+    loadAssetsFromStorage();
+}
+
+function updateDashboardStats() {
+    const photos = JSON.parse(localStorage.getItem(PHOTOS_KEY) || '{}');
+    let totalValue = 0;
+    let withPhotos = 0;
+    
+    assets.forEach(asset => {
+        totalValue += asset.value || 0;
+        if (photos[asset.code] && photos[asset.code].length > 0) {
+            withPhotos++;
+        }
+    });
+    
+    document.getElementById('total-assets').textContent = assets.length;
+    document.getElementById('with-photos').textContent = withPhotos;
+    document.getElementById('total-value').textContent = '$' + totalValue.toFixed(2);
+    document.getElementById('with-qr').textContent = assets.length; // Todos tienen QR potencial
+}
+
+function updateRecentAssets() {
+    const recentAssetsContainer = document.getElementById('recent-assets');
+    const recentAssets = assets.slice(0, 5);
+    
+    if (recentAssets.length === 0) {
+        recentAssetsContainer.innerHTML = `
+            <div class="text-center py-12">
+                <i class="fas fa-inbox text-white/50 text-4xl mb-4"></i>
+                <p class="text-white/70">No hay activos registrados aún</p>
+                <button onclick="navigateTo('add-asset')" class="btn-primary mt-2">
+                    <i class="fas fa-plus mr-2"></i> Agregar Primer Activo
+                </button>
+            </div>
+        `;
+        return;
+    }
+    
+    recentAssetsContainer.innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${recentAssets.map(asset => `
+                <div class="asset-card glass-card p-4" onclick="viewAssetDetail('${asset.id}')">
+                    <div class="flex justify-between items-start mb-2">
+                        <h3 class="font-bold text-white truncate">${asset.name}</h3>
+                        <span class="text-xs ${getStatusColor(asset.status)} px-2 py-1 rounded">${getStatusLabel(asset.status)}</span>
+                    </div>
+                    <p class="text-white/70 text-sm mb-2">${asset.code}</p>
+                    <p class="text-white/60 text-sm">${asset.location}</p>
+                    <div class="flex justify-between items-center mt-3">
+                        <span class="text-white/50 text-xs">${new Date(asset.createdAt).toLocaleDateString()}</span>
+                        <button onclick="event.stopPropagation(); loadAssetIntoForm('${asset.id}')" 
+                                class="text-blue-400 hover:text-blue-300">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('')}
+        </div>
+    `;
+}
+
+function updateInventoryView() {
+    const searchTerm = document.getElementById('search-inventory').value.toLowerCase();
+    const categoryFilter = document.getElementById('filter-category').value;
+    const statusFilter = document.getElementById('filter-status').value;
+    
+    filteredAssets = assets.filter(asset => {
+        const matchesSearch = !searchTerm || 
+            asset.name.toLowerCase().includes(searchTerm) ||
+            asset.code.toLowerCase().includes(searchTerm) ||
+            asset.brand?.toLowerCase().includes(searchTerm) ||
+            asset.model?.toLowerCase().includes(searchTerm) ||
+            asset.serial?.toLowerCase().includes(searchTerm);
+        
+        const matchesCategory = !categoryFilter || asset.category === categoryFilter;
+        const matchesStatus = !statusFilter || asset.status === statusFilter;
+        
+        return matchesSearch && matchesCategory && matchesStatus;
+    });
+    
+    renderInventoryTable();
+}
+
+function filterInventory() {
+    currentPage = 1;
+    updateInventoryView();
+}
+
+function renderInventoryTable() {
+    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+    const endIndex = startIndex + ITEMS_PER_PAGE;
+    const paginatedAssets = filteredAssets.slice(startIndex, endIndex);
+    const tableBody = document.getElementById('inventory-table');
+    
+    if (paginatedAssets.length === 0) {
+        tableBody.innerHTML = `
+            <tr>
+                <td colspan="7" class="text-center py-12 text-white/70">
+                    <i class="fas fa-search text-3xl mb-4"></i>
+                    <p>No se encontraron activos</p>
+                </td>
+            </tr>
+        `;
+    } else {
+        tableBody.innerHTML = paginatedAssets.map(asset => {
+            const photos = getPhotosForAsset(asset.code);
+            
+            return `
+                <tr class="border-b border-white/10">
+                    <td class="py-3 px-4 text-white">${asset.code}</td>
+                    <td class="py-3 px-4">
+                        <div class="text-white font-medium">${asset.name}</div>
+                        <div class="text-white/60 text-sm">${asset.brand || ''} ${asset.model || ''}</div>
+                    </td>
+                    <td class="py-3 px-4">
+                        <span class="badge badge-purple">${getCategoryLabel(asset.category)}</span>
+                    </td>
+                    <td class="py-3 px-4">
+                        <button onclick="generateQRForAsset('${asset.id}')" class="text-blue-400 hover:text-blue-300">
+                            <i class="fas fa-qrcode"></i>
+                        </button>
+                    </td>
+                    <td class="py-3 px-4">
+                        <span class="text-white">${photos.length}</span>
+                    </td>
+                    <td class="py-3 px-4">
+                        ${getStatusBadge(asset.status)}
+                    </td>
+                    <td class="py-3 px-4">
+                        <div class="flex space-x-2">
+                            <button onclick="viewAssetDetail('${asset.id}')" class="text-blue-400 hover:text-blue-300">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                            <button onclick="loadAssetIntoForm('${asset.id}')" class="text-green-400 hover:text-green-300">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button onclick="confirmDeleteAsset('${asset.id}')" class="text-red-400 hover:text-red-300">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    }
+    
+    // Actualizar paginación
+    document.getElementById('page-start').textContent = Math.min(startIndex + 1, filteredAssets.length);
+    document.getElementById('page-end').textContent = Math.min(endIndex, filteredAssets.length);
+    document.getElementById('total-items').textContent = filteredAssets.length;
+    
+    const prevButton = document.getElementById('prev-page');
+    const nextButton = document.getElementById('next-page');
+    prevButton.disabled = currentPage === 1;
+    nextButton.disabled = endIndex >= filteredAssets.length;
+}
+
+function changePage(direction) {
+    const newPage = currentPage + direction;
+    const totalPages = Math.ceil(filteredAssets.length / ITEMS_PER_PAGE);
+    
+    if (newPage >= 1 && newPage <= totalPages) {
+        currentPage = newPage;
+        renderInventoryTable();
+    }
+}
+
+function loadAssetIntoForm(assetId) {
+    const asset = assets.find(a => a.id === assetId);
+    if (!asset) return;
+    
+    editingAssetId = assetId;
+    
+    // Llenar formulario
+    document.getElementById('form-title').textContent = 'Editar Activo';
+    document.getElementById('asset-name').value = asset.name;
+    document.getElementById('asset-category').value = asset.category;
+    document.getElementById('asset-code').value = asset.code;
+    document.getElementById('asset-quantity').value = asset.quantity;
+    document.getElementById('asset-brand').value = asset.brand || '';
+    document.getElementById('asset-model').value = asset.model || '';
+    document.getElementById('asset-serial').value = asset.serial || '';
+    document.getElementById('asset-status').value = asset.status;
+    document.getElementById('asset-location').value = asset.location;
+    document.getElementById('asset-department').value = asset.department || '';
+    document.getElementById('asset-responsible').value = asset.responsible || '';
+    document.getElementById('asset-acquisition-date').value = asset.acquisitionDate || '';
+    document.getElementById('asset-value').value = asset.value || '';
+    document.getElementById('asset-depreciation').value = asset.depreciation || '';
+    document.getElementById('asset-useful-life').value = asset.usefulLife || '';
+    document.getElementById('asset-notes').value = asset.notes || '';
+    
+    updateItemSuggestions();
+    updatePhotoGallery(asset.code);
+    
+    navigateTo('add-asset');
+}
+
+function viewAssetDetail(assetId) {
+    const asset = assets.find(a => a.id === assetId);
+    if (!asset) return;
+    
+    const photos = getPhotosForAsset(asset.code);
+    
+    document.getElementById('modal-title').textContent = asset.name;
+    document.getElementById('modal-body').innerHTML = `
+        <div class="space-y-4">
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="font-semibold">Código:</label>
+                    <p>${asset.code}</p>
+                </div>
+                <div>
+                    <label class="font-semibold">Categoría:</label>
+                    <p>${getCategoryLabel(asset.category)}</p>
+                </div>
+                <div>
+                    <label class="font-semibold">Estado:</label>
+                    <p>${getStatusBadge(asset.status, true)}</p>
+                </div>
+                <div>
+                    <label class="font-semibold">Cantidad:</label>
+                    <p>${asset.quantity}</p>
+                </div>
+                <div>
+                    <label class="font-semibold">Marca:</label>
+                    <p>${asset.brand || 'No especificada'}</p>
+                </div>
+                <div>
+                    <label class="font-semibold">Modelo:</label>
+                    <p>${asset.model || 'No especificado'}</p>
+                </div>
+                <div>
+                    <label class="font-semibold">Número de Serie:</label>
+                    <p>${asset.serial || 'No especificado'}</p>
+                </div>
+                <div>
+                    <label class="font-semibold">Valor:</label>
+                    <p>${asset.value ? '$' + asset.value.toFixed(2) : 'No especificado'}</p>
+                </div>
+            </div>
+            
+            <div>
+                <label class="font-semibold">Ubicación:</label>
+                <p>${asset.location}</p>
+            </div>
+            
+            <div>
+                <label class="font-semibold">Departamento:</label>
+                <p>${asset.department || 'No especificado'}</p>
+            </div>
+            
+            <div>
+                <label class="font-semibold">Responsable:</label>
+                <p>${asset.responsible || 'No especificado'}</p>
+            </div>
+            
+            ${photos.length > 0 ? `
+                <div>
+                    <label class="font-semibold">Fotos:</label>
+                    <div class="photo-gallery mt-2">
+                        ${photos.map(photo => `
+                            <img src="${photo.data}" class="photo-thumbnail" onclick="viewPhoto('${photo.data}')">
+                        `).join('')}
+                    </div>
+                </div>
+            ` : ''}
+            
+            ${asset.notes ? `
+                <div>
+                    <label class="font-semibold">Observaciones:</label>
+                    <p class="mt-1 p-2 bg-gray-50 rounded">${asset.notes}</p>
+                </div>
+            ` : ''}
+            
+            <div class="text-sm text-gray-500 mt-4">
+                <p>Creado: ${new Date(asset.createdAt).toLocaleString()}</p>
+                <p>Actualizado: ${new Date(asset.updatedAt).toLocaleString()}</p>
+            </div>
+        </div>
+    `;
+    
+    document.getElementById('asset-detail-modal').classList.remove('hidden');
+}
+
+function confirmDeleteAsset(assetId) {
+    currentAssetId = assetId;
+    const asset = assets.find(a => a.id === assetId);
+    
+    document.getElementById('confirmation-title').textContent = 'Eliminar Activo';
+    document.getElementById('confirmation-message').textContent = `¿Estás seguro de eliminar el activo "${asset?.name}"? Esta acción no se puede deshacer.`;
+    document.getElementById('confirmation-modal').classList.remove('hidden');
+}
+
+function deleteAsset(assetId) {
+    assets = assets.filter(a => a.id !== assetId);
+    saveAssetsToStorage();
+    showNotification('Activo eliminado correctamente', 'success');
+}
+
+function exportToCSV() {
+    if (assets.length === 0) {
+        showNotification('No hay datos para exportar', 'warning');
+        return;
+    }
+    
+    const headers = ['Código', 'Nombre', 'Categoría', 'Cantidad', 'Marca', 'Modelo', 'Número de Serie', 'Estado', 'Ubicación', 'Departamento', 'Responsable', 'Fecha Adquisición', 'Valor', 'Observaciones'];
+    
+    const csvContent = [
+        headers.join(','),
+        ...assets.map(asset => [
+            `"${asset.code}"`,
+            `"${asset.name}"`,
+            `"${getCategoryLabel(asset.category)}"`,
+            asset.quantity,
+            `"${asset.brand || ''}"`,
+            `"${asset.model || ''}"`,
+            `"${asset.serial || ''}"`,
+            `"${getStatusLabel(asset.status)}"`,
+            `"${asset.location}"`,
+            `"${asset.department || ''}"`,
+            `"${asset.responsible || ''}"`,
+            `"${asset.acquisitionDate || ''}"`,
+            asset.value || 0,
+            `"${(asset.notes || '').replace(/"/g, '""')}"`
+        ].join(','))
+    ].join('\n');
+    
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `inventario_${new Date().toISOString().split('T')[0]}.csv`;
+    link.click();
+    
+    showNotification('Datos exportados correctamente', 'success');
+}
+
+function importFromCSV() {
+    const fileInput = document.getElementById('import-csv');
+    const file = fileInput.files[0];
+    
+    if (!file) {
+        showNotification('Selecciona un archivo CSV', 'warning');
+        return;
+    }
+    
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const content = e.target.result;
+            const lines = content.split('\n');
+            const headers = lines[0].split(',').map(h => h.replace(/"/g, '').trim());
+            
+            const newAssets = lines.slice(1).filter(line => line.trim()).map(line => {
+                const values = line.split(',');
+                const asset = {};
+                
+                headers.forEach((header, index) => {
+                    let value = values[index] || '';
+                    value = value.replace(/^"|"$/g, '').trim();
+                    
+                    switch(header) {
+                        case 'Código':
+                            asset.code = value;
+                            break;
+                        case 'Nombre':
+                            asset.name = value;
+                            break;
+                        case 'Categoría':
+                            asset.category = getCategoryValue(value);
+                            break;
+                        case 'Cantidad':
+                            asset.quantity = parseInt(value) || 1;
+                            break;
+                        case 'Marca':
+                            asset.brand = value;
+                            break;
+                        case 'Modelo':
+                            asset.model = value;
+                            break;
+                        case 'Número de Serie':
+                            asset.serial = value;
+                            break;
+                        case 'Estado':
+                            asset.status = getStatusValue(value);
+                            break;
+                        case 'Ubicación':
+                            asset.location = value;
+                            break;
+                        case 'Departamento':
+                            asset.department = value;
+                            break;
+                        case 'Responsable':
+                            asset.responsible = value;
+                            break;
+                        case 'Fecha Adquisición':
+                            asset.acquisitionDate = value;
+                            break;
+                        case 'Valor':
+                            asset.value = parseFloat(value) || 0;
+                            break;
+                        case 'Observaciones':
+                            asset.notes = value;
+                            break;
+                    }
+                });
+                
+                asset.id = 'imported_' + Date.now() + '_' + Math.random();
+                asset.createdAt = new Date().toISOString();
+                asset.updatedAt = new Date().toISOString();
+                
+                return asset;
+            });
+            
+            assets = [...newAssets, ...assets];
+            saveAssetsToStorage();
+            showNotification(`${newAssets.length} activos importados correctamente`, 'success');
+            
+        } catch (error) {
+            console.error('Error importando CSV:', error);
+            showNotification('Error al importar el archivo CSV', 'error');
+        }
+    };
+    
+    reader.readAsText(file);
+}
+
+function backupData() {
+    const backup = {
+        config: config,
+        assets: assets,
+        photos: JSON.parse(localStorage.getItem(PHOTOS_KEY) || '{}')
+    };
+    
+    const backupStr = JSON.stringify(backup, null, 2);
+    
+    // Copiar al portapapeles
+    navigator.clipboard.writeText(backupStr).then(() => {
+        showNotification('Datos copiados al portapapeles', 'success');
+    }).catch(() => {
+        // Fallback para navegadores más antiguos
+        const textArea = document.createElement('textarea');
+        textArea.value = backupStr;
+        document.body.appendChild(textArea);
+        textArea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textArea);
+        showNotification('Datos copiados al portapapeles', 'success');
+    });
+}
+
+function confirmClearData() {
+    currentAction = 'clearData';
+    document.getElementById('confirmation-title').textContent = 'Limpiar Todos los Datos';
+    document.getElementById('confirmation-message').textContent = '¿Estás seguro de eliminar todos los datos del sistema? Esta acción no se puede deshacer.';
+    document.getElementById('confirmation-modal').classList.remove('hidden');
+}
+
+function clearData() {
+    localStorage.removeItem(ASSETS_KEY);
+    localStorage.removeItem(PHOTOS_KEY);
+    assets = [];
+    filteredAssets = [];
+    
+    loadAssetsFromStorage();
+    showNotification('Todos los datos han sido eliminados', 'success');
+}
+
+function closeModal() {
+    document.getElementById('asset-detail-modal').classList.add('hidden');
+}
+
+function closeConfirmationModal() {
+    document.getElementById('confirmation-modal').classList.add('hidden');
+    currentAction = null;
+    currentAssetId = null;
+}
+
+function confirmAction() {
+    if (currentAction === 'clearData') {
+        clearData();
+    } else if (currentAssetId) {
+        deleteAsset(currentAssetId);
+    }
+    closeConfirmationModal();
+}
+
+function resetForm() {
+    editingAssetId = null;
+    document.getElementById('form-title').textContent = 'Agregar Nuevo Activo';
+    document.getElementById('asset-form').reset();
+    document.getElementById('asset-quantity').value = '1';
+    document.getElementById('photo-preview-container').classList.add('hidden');
+    document.getElementById('photo-gallery-container').classList.add('hidden');
+    currentPhoto = null;
+    currentQRCode = null;
+}
+
+function navigateTo(page) {
+    // Detener cámara y escáner al cambiar de página
+    if (page !== 'add-asset') stopCamera();
+    if (page !== 'scan') stopScanner();
+    
+    document.querySelectorAll('.page-section').forEach(section => {
+        section.classList.add('hidden');
+        section.classList.remove('active');
+    });
+    
+    const targetPage = document.getElementById(`${page}-page`);
+    if (targetPage) {
+        targetPage.classList.remove('hidden');
+        targetPage.classList.add('active');
+        
+        switch(page) {
+            case 'dashboard':
+                updateRecentAssets();
+                updateDashboardStats();
+                break;
+            case 'inventory':
+                updateInventoryView();
+                break;
+            case 'add-asset':
+                const assetCode = document.getElementById('asset-code').value;
+                if (assetCode) {
+                    updatePhotoGallery(assetCode);
+                }
+                break;
+        }
+        
+        window.scrollTo(0, 0);
+    }
+}
+
+function showNotification(message, type = 'info') {
+    const notification = document.createElement('div');
+    
+    const colors = {
+        'success': 'bg-gradient-to-r from-green-500 to-emerald-500',
+        'error': 'bg-gradient-to-r from-red-500 to-rose-500',
+        'warning': 'bg-gradient-to-r from-yellow-500 to-amber-500',
+        'info': 'bg-gradient-to-r from-blue-500 to-cyan-500'
+    };
+    
+    notification.className = `fixed top-6 right-6 px-6 py-4 rounded-lg shadow-lg text-white z-50 animate__animated animate__fadeInRight ${colors[type]}`;
+    
+    notification.innerHTML = `
+        <div class="flex items-center">
+            <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle'} mr-3"></i>
+            <span>${message}</span>
+        </div>
+    `;
+    
+    document.body.appendChild(notification);
+    
+    setTimeout(() => {
+        notification.classList.add('animate__fadeOutRight');
+        setTimeout(() => {
+            if (notification.parentNode) {
+                notification.parentNode.removeChild(notification);
+            }
+        }, 500);
+    }, 3000);
+}
+
+function getCategoryLabel(category) {
+    const labels = {
+        'computador': '💻 Computador',
+        'mueble': '🪑 Mueble',
+        'electronico': '📱 Electrónico',
+        'herramienta': '🔧 Herramienta',
+        'vehiculo': '🚗 Vehículo',
+        'otro': '📦 Otro'
+    };
+    return labels[category] || category;
+}
+
+function getCategoryValue(label) {
+    const categories = {
+        '💻 Computador': 'computador',
+        '🪑 Mueble': 'mueble',
+        '📱 Electrónico': 'electronico',
+        '🔧 Herramienta': 'herramienta',
+        '🚗 Vehículo': 'vehiculo',
+        '📦 Otro': 'otro'
+    };
+    return categories[label] || 'otro';
+}
+
+function getStatusBadge(status, textOnly = false) {
+    const statusConfig = {
+        'nuevo': { label: '🟢 Nuevo', color: 'badge-success' },
+        'bueno': { label: '🔵 Bueno', color: 'badge-info' },
+        'regular': { label: '🟡 Regular', color: 'badge-warning' },
+        'mantenimiento': { label: '🟠 Mantenimiento', color: 'badge-warning' },
+        'obsoleto': { label: '🔴 Obsoleto', color: 'badge-danger' }
+    };
+    
+    const config = statusConfig[status] || { label: status, color: 'badge-purple' };
+    
+    if (textOnly) return config.label;
+    return `<span class="badge ${config.color}">${config.label}</span>`;
+}
+
+function getStatusLabel(status) {
+    const labels = {
+        'nuevo': 'Nuevo',
+        'bueno': 'Bueno',
+        'regular': 'Regular',
+        'mantenimiento': 'Mantenimiento',
+        'obsoleto': 'Obsoleto'
+    };
+    return labels[status] || status;
+}
+
+function getStatusValue(label) {
+    const statuses = {
+        'Nuevo': 'nuevo',
+        'Bueno': 'bueno',
+        'Regular': 'regular',
+        'Mantenimiento': 'mantenimiento',
+        'Obsoleto': 'obsoleto'
+    };
+    return statuses[label] || 'bueno';
+}
+
+function getStatusColor(status) {
+    const colors = {
+        'nuevo': 'bg-green-500/20 text-green-300',
+        'bueno': 'bg-blue-500/20 text-blue-300',
+        'regular': 'bg-yellow-500/20 text-yellow-300',
+        'mantenimiento': 'bg-orange-500/20 text-orange-300',
+        'obsoleto': 'bg-red-500/20 text-red-300'
+    };
+    return colors[status] || 'bg-gray-500/20 text-gray-300';
+}
+
+function generateQRForAsset(assetId) {
+    const asset = assets.find(a => a.id === assetId);
+    if (!asset) return;
+    
+    loadAssetIntoForm(assetId);
+    setTimeout(() => {
+        generateQRCode();
+    }, 100);
+}
+
+function showHelp() {
+    const modal = document.createElement('div');
+    modal.className = 'modal-overlay';
+    modal.innerHTML = `
+        <div class="modal-content max-w-2xl">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-800">Ayuda del Sistema</h2>
+                <button onclick="this.parentElement.parentElement.parentElement.remove()" 
+                        class="text-gray-500 hover:text-gray-700 text-2xl">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="space-y-4 text-gray-700">
+                <h3 class="font-bold text-lg">Funcionalidades Principales:</h3>
+                <ul class="list-disc list-inside space-y-2">
+                    <li><strong>Agregar Activos:</strong> Completa el formulario con los datos del activo</li>
+                    <li><strong>Tomar Fotos:</strong> Usa la cámara para fotografiar los activos</li>
+                    <li><strong>Generar QR:</strong> Crea códigos QR únicos para cada activo</li>
+                    <li><strong>Escanear QR:</strong> Escanea códigos QR para ver información</li>
+                    <li><strong>Gestionar Inventario:</strong> Edita, elimina y filtra activos</li>
+                    <li><strong>Exportar Datos:</strong> Descarga tu inventario en formato CSV</li>
+                    <li><strong>Google Sheets:</strong> Sincroniza datos con Google Sheets</li>
+                </ul>
+                
+                <h3 class="font-bold text-lg mt-6">Consejos:</h3>
+                <ul class="list-disc list-inside space-y-2">
+                    <li>Usa códigos únicos para cada activo</li>
+                    <li>Toma fotos claras de los activos</li>
+                    <li>Exporta regularmente tus datos</li>
+                    <li>Usa los filtros para encontrar activos rápidamente</li>
+                    <li>Sincroniza con Google Sheets para respaldos en la nube</li>
+                </ul>
+                
+                <div class="mt-6 p-4 bg-blue-50 rounded-lg">
+                    <p class="text-blue-700"><strong>Nota:</strong> Todos los datos se almacenan localmente en tu navegador. Exporta regularmente para hacer respaldos.</p>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    document.body.appendChild(modal);
+}
+
+function addSheetsToNavigation() {
+    const navigation = document.querySelector('.flex.items-center.space-x-1');
+    if (navigation) {
+        const sheetsButton = document.createElement('button');
+        sheetsButton.onclick = navigateToSheetsConfig;
+        sheetsButton.className = 'px-4 py-2 rounded-lg hover:bg-gray-100 transition font-medium text-gray-700 flex items-center';
+        sheetsButton.innerHTML = '<i class="fab fa-google mr-2"></i> Google Sheets';
+        
+        // Insertar antes del botón de Configuración
+        const configButton = navigation.querySelector('button[onclick="navigateTo(\'settings\')"]');
+        if (configButton) {
+            navigation.insertBefore(sheetsButton, configButton);
+        } else {
+            navigation.appendChild(sheetsButton);
+        }
+    }
+}
+
+function initializeEvents() {
+    // Formulario de activos
+    document.getElementById('asset-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        saveAsset();
+    });
+    
+    // Categoría - Evento para actualizar sugerencias
+    document.getElementById('asset-category').addEventListener('change', updateItemSuggestions);
+    
+    // Cargar configuración al iniciar
+    loadConfig();
+    loadSheetsConfig();
+}
+
+// ============================================
+// INICIALIZACIÓN AL CARGAR LA PÁGINA
+// ============================================
+document.addEventListener('DOMContentLoaded', function() {
+    initializeSystem();
+    
+    // Mostrar estado de Google Sheets después de cargar
+    setTimeout(() => {
+        if (gSheetsConfig.connected) {
+            showNotification(`Conectado a Google Sheets. ${assets.length} activos sincronizados.`, 'success');
+        } else if (gSheetsConfig.sheetId) {
+            showNotification('Google Sheets configurado. Haz clic en "Google Sheets" para sincronizar.', 'info');
+        }
+    }, 1500);
+});
+    </script>
+</body>
+</html>
